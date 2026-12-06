@@ -83,7 +83,7 @@ export function KindPage({ section }: { section: Section }) {
   return (
     <>
       <Hero picks={picks} label={hero} />
-      <div className="relative z-10 -mt-[clamp(64px,10vh,110px)]">
+      <div className="relative z-10 -mt-4">
         <GameRail title="Chegaram agora" games={loading && !recent.length ? null : recent} />
         <GameRail title={dubbed} games={pt} count={pt.length} />
         {rows.map(({ c, row, games }) => (

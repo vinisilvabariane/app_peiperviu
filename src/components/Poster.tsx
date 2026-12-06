@@ -8,7 +8,7 @@ import { PtFlag } from './ui';
 /* Largura pedida ao redimensionador = largura do card na tela x densidade da tela.
    Imagem no tamanho exato baixa mais rápido e o navegador não gasta tempo reduzindo. */
 const DPR = Math.min(2, Math.ceil(window.devicePixelRatio || 1));
-export const CARD_IMG_W = 190 * DPR;
+export const CARD_IMG_W = 216 * DPR;
 export const THUMB_IMG_W = 96 * DPR;
 
 interface Props {

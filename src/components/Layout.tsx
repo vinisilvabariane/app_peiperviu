@@ -113,14 +113,14 @@ function SearchBox() {
   };
 
   return (
-    <label className="group relative ml-auto flex h-10 min-w-0 flex-1 items-center max-md:hidden sm:max-w-xs lg:max-w-sm xl:max-w-64 2xl:max-w-sm">
+    <label className="group relative flex h-10 w-64 min-w-0 items-center transition-[width] duration-300 focus-within:w-80 max-md:hidden xl:w-52 xl:focus-within:w-64 2xl:w-60 2xl:focus-within:w-72 motion-reduce:transition-none">
       <Search size={17} strokeWidth={2.5} className="pointer-events-none absolute left-3.5 text-fg/60 transition group-focus-within:text-fg" />
       <input
         ref={input}
         type="search"
         value={q}
         onChange={(e) => change(e.target.value)}
-        placeholder={scope.label ? 'Buscar em ' + scope.label : 'Buscar em todo o acervo'}
+        placeholder={scope.label ? 'Buscar em ' + scope.label : 'Buscar no acervo'}
         aria-label={scope.label ? 'Buscar em ' + scope.label : 'Buscar filme ou série'}
         autoComplete="off"
         className="size-full rounded-full bg-white/10 pr-9 pl-9.5 text-sm outline-none ring-1 ring-white/10 ring-inset transition placeholder:text-fg/50 focus:bg-ink-2 focus:ring-white/30 [&::-webkit-search-cancel-button]:hidden"
@@ -154,25 +154,28 @@ function TopBar() {
   return (
     <header
       className={
-        'gutter fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 transition-colors duration-300 ' +
+        // três colunas: os dois cantos com a mesma largura, pra navegação ficar no centro exato (em cima do seletor)
+        'gutter fixed inset-x-0 top-0 z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 transition-colors duration-300 ' +
         // o fio embaixo separa a barra do seletor de vitrines
         (clear && !scrolled ? 'shadow-[0_1px_0_rgb(255_255_255/0.1)]' : 'bg-ink shadow-[0_1px_0_var(--color-line)]')
       }
     >
-      <button
-        onClick={() => setMenu(true)}
-        aria-label="Abrir o menu"
-        title="Menu"
-        className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full text-fg transition hover:bg-white/10 xl:hidden"
-      >
-        <Menu size={24} strokeWidth={2.2} />
-      </button>
-      <Link to="/" aria-label="Peiperviu, início" className="shrink-0">
-        <Logo />
-      </Link>
+      <div className="flex min-w-0 items-center gap-3">
+        <button
+          onClick={() => setMenu(true)}
+          aria-label="Abrir o menu"
+          title="Menu"
+          className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full text-fg transition hover:bg-white/10 xl:hidden"
+        >
+          <Menu size={24} strokeWidth={2.2} />
+        </button>
+        <Link to="/" aria-label="Peiperviu, início" className="shrink-0">
+          <Logo />
+        </Link>
+      </div>
 
       {/* computador: as seções na própria barra, ícone e nome; a atual fica acesa */}
-      <nav aria-label="Principal" className="ml-5 hidden items-center gap-1 xl:flex 2xl:ml-8 2xl:gap-2">
+      <nav aria-label="Principal" className="hidden items-center gap-1 xl:flex 2xl:gap-2">
         {NAV.filter((n) => !n.noTop).map((n) => {
           const on = isActive(n);
           return (
@@ -189,9 +192,10 @@ function TopBar() {
         })}
       </nav>
 
-      <div className="flex-1 md:hidden" />
-      <SearchBox />
-      <UserMenu />
+      <div className="col-start-3 flex min-w-0 items-center justify-end gap-3">
+        <SearchBox />
+        <UserMenu />
+      </div>
     </header>
   );
 }

@@ -26,9 +26,9 @@ export function Rail({ title, count, more, moreLabel = 'Ver tudo', className = '
     'absolute inset-y-4 z-20 hidden w-[clamp(16px,4vw,60px)] place-items-center text-fg opacity-0 transition group-hover/rail:opacity-100 hover:bg-black/60 focus-visible:opacity-100 sm:grid [@media(hover:none)]:!hidden';
 
   return (
-    <section className={className + ' [contain-intrinsic-size:auto_360px] [content-visibility:auto]'}>
+    <section className={className + ' [contain-intrinsic-size:auto_400px] [content-visibility:auto]'}>
       <div className="group/head gutter flex items-baseline gap-3">
-        <h3 className="plate text-lg whitespace-nowrap sm:text-[22px]">{title}</h3>
+        <h3 className="plate text-xl whitespace-nowrap sm:text-[26px]">{title}</h3>
         {count != null && <span className="font-mono text-xs text-muted">{fmtNum(count)}</span>}
         {more && (
           <Link to={more} className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-muted transition group-hover/head:text-fg hover:underline focus-visible:text-fg [@media(hover:none)]:ml-auto">
@@ -55,7 +55,7 @@ export function Rail({ title, count, more, moreLabel = 'Ver tudo', className = '
 
 /* Só monta o conteúdo quando a fileira chega perto da tela.
    A página inicial tem dezenas de fileiras: montar (e baixar as capas de) todas de uma vez travava a rolagem. */
-export function LazyMount({ children, height = 340 }: { children: ReactNode; height?: number }) {
+export function LazyMount({ children, height = 390 }: { children: ReactNode; height?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -67,7 +67,8 @@ export function LazyMount({ children, height = 340 }: { children: ReactNode; hei
   return shown ? <>{children}</> : <div ref={ref} aria-hidden className="mt-6" style={{ height }} />;
 }
 
-const CARD_W = 'w-[124px] shrink-0 snap-start sm:w-[160px] xl:w-[176px]';
+/** largura das capas nas fileiras */
+export const CARD_W = 'w-[132px] shrink-0 snap-start sm:w-[168px] xl:w-[196px] 2xl:w-[212px]';
 /** pé das capas de CARD_W: 8px de respiro em cima + altura da capa (3:4) */
 const CARD_SHELF = '';
 

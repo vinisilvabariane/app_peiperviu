@@ -5,8 +5,8 @@ import { FavButton } from '../components/FavButton';
 import { GameCard } from '../components/GameCard';
 import { HeroBackdrop } from '../components/HeroBackdrop';
 import { Poster, THUMB_IMG_W } from '../components/Poster';
-import { GameRail, LazyMount, Rail } from '../components/Rail';
-import { btnGo, btnPlay, cvar, PtFlag, Tag } from '../components/ui';
+import { CARD_W, GameRail, LazyMount, Rail } from '../components/Rail';
+import { cvar, PtFlag, Tag } from '../components/ui';
 import { HOME_TINT } from '../data/consoles';
 import { FRANCHISES } from '../data/franchises';
 import { hasCover } from '../lib/covers';
@@ -36,7 +36,11 @@ function useSynopsisText(g: Game | undefined): string {
   return text;
 }
 
-/** Destaque do topo: ocupa a tela e troca sozinho a cada 9 s. A faixa embaixo mostra quanto falta pro próximo. */
+/* botões do destaque: duas pílulas, a vermelha pra assistir e a clara pra saber mais */
+const heroBtn = 'inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-base font-bold whitespace-nowrap transition active:scale-[.97]';
+
+/** Destaque do topo: o texto à esquerda e a imagem sangrando pela direita, deixando a primeira fileira aparecer na mesma tela.
+    Troca sozinho a cada 9 s; os traços embaixo mostram quanto falta pro próximo. */
 export function Hero({ picks, label = 'Destaque de hoje' }: { picks: Game[]; label?: string }) {
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -57,15 +61,19 @@ export function Hero({ picks, label = 'Destaque de hoje' }: { picks: Game[]; lab
     return () => clearInterval(t);
   }, [picks.length, paused, idx]);
 
-  const frame = 'relative isolate flex min-h-[560px] items-end overflow-hidden h-[min(88vh,800px)] max-sm:h-[76vh]';
+  // a altura deixa a primeira fileira de capas na mesma tela; o respiro de cima é da barra e do seletor
+  const frame = 'relative isolate flex min-h-[470px] items-center overflow-hidden h-[min(62vh,620px)] max-sm:h-[70vh] max-sm:min-h-[520px] max-sm:items-end';
+  const inner = 'gutter relative w-full pt-[136px] pb-12 max-sm:pb-10';
   if (!g) {
     return (
       <section className={frame}>
-        <div className="gutter w-full max-w-2xl animate-pulse space-y-4 pb-28">
-          <div className="h-3 w-40 rounded bg-ink-3" />
-          <div className="h-16 w-full rounded bg-ink-3" />
-          <div className="h-4 w-2/3 rounded bg-ink-3" />
-          <div className="h-12 w-72 rounded bg-ink-3" />
+        <div className={inner + ' animate-pulse'}>
+          <div className="max-w-xl space-y-4">
+            <div className="h-3 w-40 rounded bg-ink-3" />
+            <div className="h-16 w-full rounded bg-ink-3" />
+            <div className="h-4 w-2/3 rounded bg-ink-3" />
+            <div className="h-12 w-72 rounded-full bg-ink-3" />
+          </div>
         </div>
       </section>
     );
@@ -76,11 +84,11 @@ export function Hero({ picks, label = 'Destaque de hoje' }: { picks: Game[]; lab
     <section className={frame} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <HeroBackdrop game={g} />
 
-      <div key={g.key} className="gutter relative w-full animate-rise pb-[clamp(96px,14vh,150px)]">
-        <div className="max-w-[min(620px,58vw)] max-sm:max-w-none">
+      <div key={g.key} className={inner + ' animate-rise'}>
+        <div className="max-w-[min(600px,46vw)] max-sm:max-w-none">
           <span className="sticker">{label}</span>
-          <h1 className="display mt-4 line-clamp-3 text-[clamp(44px,7vw,100px)] [text-shadow:0_2px_24px_#0009]">{g.title}</h1>
-          <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-fg/80">
+          <h1 className="display mt-4 line-clamp-2 text-[clamp(40px,5.6vw,84px)] [text-shadow:0_2px_24px_#0009] max-sm:line-clamp-3">{g.title}</h1>
+          <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[15px] text-fg/80">
             <span className="font-semibold text-fg">{g.consoleName}</span>
             {g.year && (
               <>
@@ -99,14 +107,15 @@ export function Hero({ picks, label = 'Destaque de hoje' }: { picks: Game[]; lab
             ))}
             {g.pt && <PtFlag />}
           </div>
-          {synopsis && <p className="mt-4 line-clamp-3 max-w-xl animate-fade text-[15px] leading-relaxed text-fg/80 sm:text-base">{synopsis}</p>}
-          <div className="mt-6 flex flex-wrap items-center gap-2.5">
-            <Link to={watchPath(g, resume)} className={btnGo + ' h-12! px-7 text-base'}>
-              <Play size={20} strokeWidth={2.4} fill="currentColor" />
+          {/* em tela baixa a sinopse sai, pra sobrar lugar pros botões */}
+          {synopsis && <p className="mt-3.5 line-clamp-2 max-w-xl animate-fade text-[15px] leading-relaxed text-fg/75 [@media(max-height:760px)]:hidden">{synopsis}</p>}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link to={watchPath(g, resume)} className={heroBtn + ' bg-tag text-on-tag shadow-[0_10px_30px_-10px_var(--color-tag)] hover:brightness-110'}>
+              <Play size={19} strokeWidth={2.4} fill="currentColor" />
               {resume ? 'Continuar ' + shortEp(resume) : 'Assistir'}
             </Link>
-            <button onClick={() => openGame(g.key)} className={btnPlay + ' h-12! px-6 text-base'}>
-              <Info size={20} strokeWidth={2.2} />
+            <button onClick={() => openGame(g.key)} className={heroBtn + ' bg-fg/90 text-ink hover:bg-white'}>
+              <Info size={19} strokeWidth={2.3} />
               Mais informações
             </button>
             <FavButton game={g} />
@@ -116,7 +125,7 @@ export function Hero({ picks, label = 'Destaque de hoje' }: { picks: Game[]; lab
 
       {/* quais são os destaques: um traço por título, o atual enchendo até trocar */}
       {picks.length > 1 && (
-        <div role="tablist" aria-label="Destaques" className="gutter absolute right-0 bottom-[clamp(96px,14vh,150px)] flex gap-1.5 max-lg:hidden">
+        <div role="tablist" aria-label="Destaques" className="gutter absolute right-0 bottom-5 flex gap-1.5 max-lg:hidden">
           {picks.map((p, i) => (
             <button key={p.key} role="tab" aria-selected={i === idx} aria-label={p.title} title={p.title} onClick={() => setIdx(i)} className="group/dot py-3">
               <span className={'block h-[3px] overflow-hidden rounded-full bg-white/25 transition-all duration-300 group-hover/dot:bg-white/50 ' + (i === idx ? 'w-10' : 'w-5')}>
@@ -136,7 +145,7 @@ function TopTen({ games }: { games: Game[] }) {
   return (
     <Rail title="Top 10 de hoje" className="relative z-10 mt-6">
       {games.map((g, i) => (
-        <div key={g.key} className="relative w-[124px] shrink-0 snap-start sm:w-[160px] xl:w-[176px]">
+        <div key={g.key} className={'relative ' + CARD_W}>
           <GameCard game={g} />
           <span aria-label={i + 1 + 'º lugar'} className="seal pointer-events-none absolute top-0 left-2 z-20 h-9 min-w-8 rounded-t-none px-1.5 text-xl sm:h-11 sm:min-w-10 sm:text-[26px]">
             {i + 1}
@@ -189,7 +198,7 @@ function ContinueRail() {
   return (
     <Rail title="Continuar assistindo" className="mt-2">
       {list.map(({ g, e }) => (
-        <GameCard key={g.key} game={g} resume={resumeEp(g, e)} pct={entryPct(e)} continuing className="w-[124px] shrink-0 snap-start sm:w-[160px] xl:w-[176px]" />
+        <GameCard key={g.key} game={g} resume={resumeEp(g, e)} pct={entryPct(e)} continuing className={CARD_W} />
       ))}
     </Rail>
   );
@@ -299,8 +308,8 @@ export function Home() {
   return (
     <>
       <Hero picks={picks} />
-      {/* as fileiras sobem um pouco por cima da base do destaque */}
-      <div className="relative z-10 -mt-[clamp(64px,10vh,110px)]">
+      {/* as fileiras começam logo abaixo do destaque, encostadas na base dele */}
+      <div className="relative z-10 -mt-4">
         <ContinueRail />
         <Collections />
         <TopTen games={top10} />

@@ -13,7 +13,7 @@ import { norm, storage } from './format';
 const TMDB_KEY: string = import.meta.env.VITE_TMDB_KEY || '';
 export const HAS_TMDB = !!TMDB_KEY;
 
-const KEY = 'ppv-capas-v2'; // v2: fontes novas (a v1 guardava logotipos e erros da Wikipédia)
+const KEY = 'ppv-capas-v3'; // v3: guarda também a imagem larga de fundo (AniList e TVmaze)
 const MISS_TTL = 7 * 864e5;
 
 interface Found {
@@ -21,7 +21,7 @@ interface Found {
   img: string;
   /** sinopse em português (só o TMDB manda junto) */
   text?: string;
-  /** imagem larga de fundo (só o TMDB tem) */
+  /** imagem larga de fundo do destaque (TMDB, AniList ou TVmaze) */
   bg?: string;
   /** quando não achou (pra tentar de novo depois de uns dias) */
   t?: number;
@@ -114,8 +114,9 @@ interface AniMedia {
   title: { romaji?: string | null; english?: string | null; native?: string | null };
   synonyms?: string[] | null;
   coverImage?: { extraLarge?: string | null; large?: string | null } | null;
+  bannerImage?: string | null;
 }
-const ANI_QUERY = 'query($s:String){Page(perPage:6){media(search:$s,type:ANIME,isAdult:false){title{romaji english native} synonyms coverImage{extraLarge large}}}}';
+const ANI_QUERY = 'query($s:String){Page(perPage:6){media(search:$s,type:ANIME,isAdult:false){title{romaji english native} synonyms coverImage{extraLarge large} bannerImage}}}';
 
 async function fromAniList(title: string): Promise<Found | null> {
   const r = await fetch('https://graphql.anilist.co', {
@@ -128,13 +129,30 @@ async function fromAniList(title: string): Promise<Found | null> {
   const names = (m: AniMedia) => [m.title.english, m.title.romaji, m.title.native, ...(m.synonyms || [])].filter((n): n is string => !!n);
   const pick = list.find((m) => names(m).some((n) => sameWords(title, n))) || list.find((m) => names(m).some((n) => wordsOk(title, n)));
   const img = pick?.coverImage?.extraLarge || pick?.coverImage?.large;
-  return img ? { img } : null;
+  return img ? { img, bg: pick?.bannerImage || undefined } : null;
 }
 
 /* ---------- TVmaze: séries (e animes que o AniList não achou) ---------- */
 
 interface MazeHit {
-  show: { name: string; premiered?: string | null; image?: { medium?: string; original?: string } | null };
+  show: { id: number; name: string; premiered?: string | null; image?: { medium?: string; original?: string } | null };
+}
+interface MazeImage {
+  type?: string;
+  main?: boolean;
+  resolutions?: { original?: { url?: string } };
+}
+
+/** imagem larga da série (a "background" do TVmaze); sem ela, ou se a busca falhar, fica só o pôster */
+async function mazeBackground(id: number): Promise<string | undefined> {
+  try {
+    const r = await fetch('https://api.tvmaze.com/shows/' + id + '/images');
+    if (!r.ok) return undefined;
+    const list = ((await r.json()) as MazeImage[]).filter((x) => x.type === 'background' && x.resolutions?.original?.url);
+    return (list.find((x) => x.main) || list[0])?.resolutions?.original?.url;
+  } catch {
+    return undefined;
+  }
 }
 
 async function fromTvmaze(title: string, year?: number | null): Promise<Found | null> {
@@ -145,7 +163,7 @@ async function fromTvmaze(title: string, year?: number | null): Promise<Found | 
   const pool = exact.length ? exact : list;
   const pick = (year && pool.find((x) => x.show.premiered?.startsWith(String(year)))) || pool[0];
   const img = pick?.show.image?.original || pick?.show.image?.medium;
-  return img ? { img } : null;
+  return img ? { img, bg: await mazeBackground(pick!.show.id) } : null;
 }
 
 /* ---------- Wikipédia: o pôster do artigo (se for em pé) e o nome original do título ---------- */
@@ -332,16 +350,17 @@ export function coverUrls(g: Game, w = 320, blur = false): string[] {
   return [proxy(f.img, w, blur), f.img];
 }
 
-/** imagem larga pro fundo do destaque: a do TMDB; sem ela, nada (o destaque usa o pôster) */
+/** imagem larga pro fundo do destaque; sem ela, nada (o destaque usa o pôster) */
 export function backdropUrl(g: Game, w = 1280): string | undefined {
   const bg = known[metaKey(g)]?.bg;
-  return bg ? proxy(bg, w, false) : undefined;
+  return bg ? (DIRECT.test(bg) ? bg : proxy(bg, w, false)) : undefined;
 }
 
 export function initCovers(change: () => void): void {
   onChange = change;
   known = storage.get<Record<string, Found>>(KEY, {});
   storage.remove('ppv-capas-v1');
+  storage.remove('ppv-capas-v2');
 }
 
 /** Busca em segundo plano os pôsteres que faltam (os primeiros da lista primeiro). */
