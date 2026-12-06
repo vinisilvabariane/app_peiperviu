@@ -34,6 +34,7 @@ function doGet(e) {
     else if (p.fn === 'clearCache') result = clearCache();
     else if (p.fn === 'getFeed') result = getFeed();
     else if (p.fn === 'getMeus') result = getMeus(p.t);
+    else if (p.fn === 'getVideo') result = getVideo(p.a);
     else throw new Error('função inválida');
   } catch (err) {
     result = { error: String(err.message || err) };
@@ -149,6 +150,37 @@ function lerTitulo_(folder, path, out, depth) {
     if (s.getName().indexOf(ANTIGA_PREFIX) === 0) continue;
     lerTitulo_(s, path.concat([s.getName().trim()]), out, depth + 1);
   }
+}
+
+/**
+ * O Drive já terminou de converter estes vídeos pro player? Recebe ids separados por vírgula e
+ * devolve { id: true | false | null }: true = pronto, false = ainda convertendo, null = não deu pra saber.
+ * O sinal é a duração do vídeo, que o Drive só preenche depois de processar o arquivo.
+ * (Precisa do serviço avançado "Drive" ligado: ele já vem no appsscript.json.)
+ */
+function getVideo(ids) {
+  const list = String(ids || '').split(',').filter(id => /^[\w-]{10,100}$/.test(id)).slice(0, 12);
+  const out = {};
+  if (!list.length) return out;
+  const token = ScriptApp.getOAuthToken();
+  const reqs = list.map(id => ({
+    url: 'https://www.googleapis.com/drive/v3/files/' + id + '?supportsAllDrives=true&fields=' + encodeURIComponent('id,mimeType,videoMediaMetadata(durationMillis)'),
+    headers: { Authorization: 'Bearer ' + token },
+    muteHttpExceptions: true
+  }));
+  let resps;
+  try { resps = UrlFetchApp.fetchAll(reqs); } catch (e) { list.forEach(id => { out[id] = null; }); return out; }
+  resps.forEach((r, i) => {
+    let v = null;
+    if (r.getResponseCode() === 200) {
+      try {
+        const f = JSON.parse(r.getContentText());
+        v = !!(f.videoMediaMetadata && Number(f.videoMediaMetadata.durationMillis) > 0);
+      } catch (e) { v = null; }
+    }
+    out[list[i]] = v;
+  });
+  return out;
 }
 
 /** Limpa o cache inteiro (botão "Recarregar" no app). */

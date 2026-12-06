@@ -7,6 +7,7 @@ import { useUi } from "../store/ui";
 import { epWatched, useWatching } from "../store/watching";
 import type { Episode, Game } from "../types";
 import { useBlurBg } from "./Poster";
+import { isSharp } from "../lib/covers";
 
 /** temporada de um episódio: o número (pelo nome) ou a subpasta */
 export const seasonOf = (e: Episode) =>
@@ -177,7 +178,10 @@ export function Episodes({
               className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-md bg-ink-3 sm:w-44"
             >
               <span
-                className="absolute inset-0 bg-cover bg-center opacity-70 transition group-hover/ep:scale-105 group-hover/ep:opacity-90"
+                className={
+                  "absolute inset-0 bg-cover bg-center opacity-70 transition group-hover/ep:opacity-90 " +
+                  (thumb && isSharp(thumb) ? "scale-125 blur-md" : "group-hover/ep:scale-105")
+                }
                 style={
                   thumb
                     ? { backgroundImage: `url('${thumb}')` }

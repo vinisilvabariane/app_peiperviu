@@ -47,6 +47,9 @@ const JUNK =
   /\b(2160p|1080p|720p|480p|4k|uhd|hdr10?|dv|blu-?ray|bdrip|brrip|web-?dl|web-?rip|webrip|web|hdtv|hdrip|dvdrip|dvd|remux|x26[45]|h\.?26[45]|hevc|avc|xvid|divx|aac|ac3|eac3|ddp?5\.?1|dts|atmos|10bit|dual|dublado|legendado|leg|dub|nacional|pt-?br|multi|extended|unrated|imax|proper|repack|complet[ao]|temporada|season|s\d{1,2}(e\d{1,3})?)\b/i;
 const QUALITY = /\b(2160p|4k|1080p|720p|480p)\b/i;
 
+/** sobra no fim de um nome cortado: espaço, traço ou parêntese/colchete/chave que abriu e não fechou */
+const OPEN_END = /[\s\-–([{]+$/;
+
 const titleCase = (s: string) => (s === s.toLowerCase() ? s.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase()) : s);
 
 /** Separa título, ano, tags (qualidade, áudio) e extensão a partir do nome do arquivo ou da pasta. */
@@ -83,7 +86,7 @@ export function parseName(file: string, isFolder?: boolean) {
     .slice(0, cut)
     .replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ') // [YTS.MX], {grupo}
     .replace(/\(([^)]*)\)/g, (_, inner: string) => (/^\d{4}$/.test(inner) ? ' ' : ' (' + inner + ') '))
-    .replace(/\s*[-–(]\s*$/, '')
+    .replace(OPEN_END, '') // "Filme [1080p]" cortado no 1080p deixava "Filme ["
     .replace(/\s+/g, ' ')
     .trim();
   if (!title) title = s.replace(/\s+/g, ' ').trim() || base;
@@ -114,7 +117,11 @@ export function parseEpisode(file: string, path: string[]): { season: number | n
   }
   // nome do episódio: o que sobra depois do número, até a primeira marca técnica
   const j = JUNK.exec(rest);
-  const name = (j ? rest.slice(0, j.index) : rest).replace(/^[\s\-–:.]+|[\s\-–:.]+$/g, '').trim();
+  const name = (j ? rest.slice(0, j.index) : rest)
+    .replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ') // [grupo], {tag}
+    .replace(/^[\s\-–:.]+|[\s\-–:.([{]+$/g, '') // "Paraíso [1080p]" cortado no 1080p deixava "Paraíso ["
+    .replace(/\s+/g, ' ')
+    .trim();
   return { season, ep, name: ep != null && name.length > 1 && name.length < 70 ? name : '' };
 }
 

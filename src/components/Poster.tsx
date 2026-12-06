@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { coverUrls } from '../lib/covers';
+import { corsOk, coverUrls } from '../lib/covers';
 import { hash } from '../lib/format';
 import { useLibrary } from '../store/library';
 import type { Game } from '../types';
@@ -45,7 +45,7 @@ export function Poster({ game: g, w = CARD_IMG_W, badge, className = '' }: Props
       </div>
       {src && (
         // crossOrigin: sem ele o service worker não consegue guardar a capa (resposta "opaca")
-        <img key={src} src={src} alt="" crossOrigin="anonymous" loading="lazy" decoding="async" onError={() => setTryIdx((i) => i + 1)} className="absolute inset-0 size-full object-cover" />
+        <img key={src} src={src} alt="" crossOrigin={corsOk(src) ? 'anonymous' : undefined} loading="lazy" decoding="async" onError={() => setTryIdx((i) => i + 1)} className="absolute inset-0 size-full object-cover" />
       )}
       {badge && g.ext && <span className="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-white uppercase">{g.ext}</span>}
       {g.pt && <PtFlag className="absolute top-1.5 right-1.5" />}

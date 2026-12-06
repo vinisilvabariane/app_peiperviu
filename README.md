@@ -4,12 +4,12 @@ Meu acervo pessoal de filmes e séries: um catálogo estilo streaming dos vídeo
 
 - **Início** com destaque do dia (pôster + sinopse), Top 10, fileiras por categoria e dublados/nacionais
 - **Categorias**: cada pasta da raiz do Drive (Filmes, Séries, Animes, Documentários…)
-- **Assistir** direto no site: o player do site toca o arquivo original (qualidade cheia, legendas da pasta, continua do minuto onde parou, próximo episódio sozinho) e, se o navegador não entender o arquivo, cai no player do Google Drive
+- **Assistir** direto no site, no player do Google Drive. Enquanto o Drive ainda converte um vídeo recém-enviado, aparece a tela "Este vídeo ainda está sendo preparado", que troca sozinha pro player quando ele fica pronto
 - **Sagas** (Marvel, Star Wars, Harry Potter…) juntando títulos de todas as categorias
 - **Continuar assistindo**, **Assistidos** (título inteiro, temporada ou episódio) e **Minha lista**, salvos na planilha por usuário
 - **Login** com apelido + senha de números (só a galera vê o acervo)
 - **Minha lista**, **Busca** e **instalável** como app
-- **Capas e sinopses** automáticas: TMDB (se tiver chave) ou Wikipédia
+- **Capas e sinopses** automáticas: TMDB (se tiver chave) ou, sem chave, AniList (animes), TVmaze (séries) e Wikipédia (filmes)
 
 [Vite](https://vite.dev) · React + TypeScript · Tailwind CSS v4 · React Router · Zustand · Lucide
 
@@ -64,17 +64,13 @@ Peiperviu/                        <- pasta principal (o ID vai no Code.gs)
 
 O player e os downloads usam os links do próprio Drive, então quem assiste precisa conseguir abrir os arquivos: na pasta principal, **Compartilhar → Qualquer pessoa com o link → Leitor**. (Os arquivos dentro herdam.)
 
-### 3. Chave do Drive (player do site)
+### 3. O player
 
-O player do site puxa o arquivo original pela API do Drive. Sem a chave, o site usa só o player do Drive (qualidade menor).
+O site toca tudo no player do próprio Google Drive (um só player, sem chave nenhuma). O que vale saber:
 
-1. Em [console.cloud.google.com](https://console.cloud.google.com), crie um projeto (ou use o do Apps Script).
-2. **APIs e serviços → Biblioteca → Google Drive API → Ativar**.
-3. **APIs e serviços → Credenciais → Criar credenciais → Chave de API**.
-4. Na chave: **Restrições de aplicativo → Referenciadores HTTP** com `https://SEU_USUARIO.github.io/*` e `http://localhost:5175/*`; **Restrições de API → Google Drive API**. Ela aparece no site, por isso as restrições.
-5. Crie a variável `VITE_DRIVE_KEY` no GitHub (passo 5) e, pra testar no PC, no `.env.local`.
-
-O que o navegador toca no player do site: MP4 com H.264 em qualquer lugar; MKV com H.264 no Chrome/Edge; x265/HEVC no Safari/iPhone e no Chrome/Edge de PCs com placa de vídeo recente. Áudio AC3/DTS não toca no navegador. Quando não toca, o site troca sozinho pro player do Drive (ou avisa, no caso do som) e tem o botão "Usar o player do Drive".
+- **Vídeo novo demora pra tocar.** O Drive converte cada arquivo antes de liberar o player: minutos num arquivo pequeno, horas num de dezenas de GB. Enquanto isso o site mostra a tela "Este vídeo ainda está sendo preparado", confere a cada minuto e abre o player sozinho quando fica pronto. Quem avisa o site é a função `getVideo` do `Code.gs` (por isso o serviço avançado **Drive** vem ligado no `appsscript.json`). Com um script antigo, sem essa função, o site abre o player direto, como antes.
+- **Áudio e legenda são os do Drive.** O player toca só a faixa de áudio principal do arquivo e não mostra legendas embutidas (as do MKV). Pra ter legenda no player: no Drive, botão direito no vídeo → **Gerenciar faixas de legenda** e envie o `.srt`. Pra ter o áudio dublado: o arquivo precisa ter o português como faixa principal (dá pra trocar com o MKVToolNix, sem recodificar).
+- **Qualidade.** O Drive mostra no máximo 1080p. Pra ver o arquivo original (4K, som 5.1), é baixando.
 
 ### 4. Ligar o site ao script
 
@@ -86,13 +82,12 @@ Cole a URL `/exec` em `src/lib/api.ts` (`DEFAULT_API_URL`), **ou** crie a variá
 2. **Settings → Pages → Source: GitHub Actions**.
 3. (Opcional) **Settings → Secrets and variables → Actions → Variables**:
    - `VITE_API_URL`: a URL `/exec` do passo 1
-   - `VITE_DRIVE_KEY`: a chave do passo 3 (player do site)
    - `VITE_TMDB_KEY`: chave v3 do [TMDB](https://www.themoviedb.org/settings/api) (grátis) pra pôsteres e sinopses em português
 4. Cada push na `main` publica sozinho (`.github/workflows/deploy.yml`). O site fica em `https://SEU_USUARIO.github.io/NOME_DO_REPO/`.
 
 ## Planilha de cada pessoa
 
-Na planilha "Peiperviu - avaliações" (criada no primeiro login), as abas `assistidos`, `continuar assistindo` e `minha lista` têm uma linha por item, com o apelido de quem marcou (no `continuar assistindo`, também o segundo onde parou e a duração, quando assistiu no player do site; ao chegar em 95% do vídeo ele vira assistido e o "continuar" passa pro próximo episódio). O site muda na hora, guarda uma cópia no navegador e manda as mudanças em lote (se a internet cair, elas esperam na fila `ppv-fila-v1`). Ao entrar, a planilha manda: o site baixa o que é da pessoa. **Depois de atualizar o `Code.gs`, publique uma versão nova do Web App.**
+Na planilha "Peiperviu - avaliações" (criada no primeiro login), as abas `assistidos`, `continuar assistindo` e `minha lista` têm uma linha por item, com o apelido de quem marcou (no `continuar assistindo`, o último episódio aberto: o player do Drive não conta o minuto). O site muda na hora, guarda uma cópia no navegador e manda as mudanças em lote (se a internet cair, elas esperam na fila `ppv-fila-v1`). Ao entrar, a planilha manda: o site baixa o que é da pessoa. **Depois de atualizar o `Code.gs`, publique uma versão nova do Web App.**
 
 ## Dados no navegador
 

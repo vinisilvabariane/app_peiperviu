@@ -16,7 +16,7 @@ interface Entry {
   /** id do episódio (ou do vídeo do filme) aberto por último */
   ep: string;
   t: number;
-  /** onde parou e duração do vídeo, em segundos (só com o player do site; o do Drive não conta) */
+  /** onde parou e duração do vídeo, em segundos (guardado por um player antigo do site; o do Drive não conta) */
   s?: number;
   d?: number;
 }

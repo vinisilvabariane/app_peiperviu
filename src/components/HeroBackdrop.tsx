@@ -1,4 +1,4 @@
-import { backdropUrl } from '../lib/covers';
+import { backdropUrl, isSharp } from '../lib/covers';
 import { useLibrary } from '../store/library';
 import type { Game } from '../types';
 import { Poster, useBlurBg } from './Poster';
@@ -14,7 +14,7 @@ export function HeroBackdrop({ game: g }: { game: Game }) {
         <img key={wide} src={wide} alt="" className="absolute inset-0 size-full animate-ken object-cover object-[center_25%]" />
       ) : (
         <>
-          {blur && <img key={blur} src={blur} alt="" className="absolute inset-0 size-full scale-110 animate-fade object-cover opacity-50" />}
+          {blur && <img key={blur} src={blur} alt="" className={'absolute inset-0 size-full animate-fade object-cover opacity-50 ' + (isSharp(blur) ? 'scale-125 blur-2xl' : 'scale-110')} />}
           <div key={g.key} className="absolute top-[15%] right-[clamp(16px,6vw,96px)] bottom-[24%] hidden aspect-[2/3] animate-ken lg:block">
             <Poster game={g} w={560} className="h-full rounded-lg shadow-(--sh-5)" />
           </div>

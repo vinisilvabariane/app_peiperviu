@@ -2,7 +2,7 @@
 
    O que fica guardado, e como:
    - assets/ (JS e CSS do site)  -> o nome do arquivo muda a cada versão, então guarda pra sempre.
-   - capas (wsrv.nl)             -> guarda pra sempre: a mesma URL devolve sempre a mesma imagem.
+   - capas (wsrv.nl, Wikipédia)  -> guarda pra sempre: a mesma URL devolve sempre a mesma imagem.
    - fontes do Google            -> arquivos de fonte pra sempre; o CSS delas usa o guardado e atualiza por trás.
    - o resto do site (index.html, listas de capas) -> tenta a rede primeiro, pra versão nova
      aparecer na hora; sem rede, usa o que estiver guardado.
@@ -82,7 +82,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     event.respondWith(url.pathname.includes('/assets/') ? cacheFirst(APP, request) : networkFirst(request));
-  } else if (url.hostname === 'wsrv.nl') {
+  } else if (url.hostname === 'wsrv.nl' || url.hostname === 'upload.wikimedia.org') {
     event.respondWith(cacheFirst(COVERS, request));
   } else if (url.hostname === 'fonts.gstatic.com') {
     event.respondWith(cacheFirst(FONTS, request));

@@ -72,6 +72,8 @@ export const api = {
   consoles: (force = false) => call<ApiConsole[]>(force ? 'clearCache' : 'getConsoles', false),
   games: (consoleId: string) => call<ApiFile[]>('getGames', consoleId, false),
   feed: () => call<FeedData>('getFeed'),
+  /** o Drive já terminou de converter estes vídeos? por id: true, false ou null (não deu pra saber) */
+  videoStatus: (ids: string[]) => call<Record<string, boolean | null>>('getVideo', ids.join(',')),
   /** entra com o apelido; se ele não existe, cria a conta */
   login: (nick: string, pin: string) => post<Account & { novo: boolean }>({ fn: 'entrar', nick, pin }),
   rate: (r: Pick<Review, 'jogo' | 'titulo' | 'console' | 'nota' | 'zerou' | 'texto'>) => post<Review>({ fn: 'avaliar', ...r }),

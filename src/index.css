@@ -34,6 +34,7 @@
   --animate-tick: tick 0.12s ease-out;
   --animate-heart: heart 0.9s ease both;
   --animate-ken: ken 24s ease-out both;
+  --animate-reel: reel 1.4s linear infinite;
 
   @keyframes rise {
     from { opacity: 0; transform: translateY(12px); }
@@ -83,6 +84,10 @@
   /* traço do destaque atual enchendo até trocar */
   @keyframes fill {
     from { transform: scaleX(0); }
+  }
+  /* película da tela "vídeo sendo preparado": anda um quadro e recomeça */
+  @keyframes reel {
+    to { transform: translateX(-48px); }
   }
   @keyframes burst {
     0% { opacity: 1; transform: translate(0, 0) rotate(0); }
@@ -208,6 +213,14 @@
   mask:
     radial-gradient(circle at 0 50%, transparent 6px, #000 6.5px) left / 51% 100% no-repeat,
     radial-gradient(circle at 100% 50%, transparent 6px, #000 6.5px) right / 51% 100% no-repeat;
+}
+
+/* tira de película: furos em cima e embaixo, quadros no meio (a cada 48px se repete) */
+@utility filmstrip {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 5px, rgb(255 255 255 / 0.5) 5px 11px, transparent 11px 16px) 0 4px / auto 4px repeat-x,
+    repeating-linear-gradient(90deg, transparent 0 5px, rgb(255 255 255 / 0.5) 5px 11px, transparent 11px 16px) 0 calc(100% - 4px) / auto 4px repeat-x,
+    repeating-linear-gradient(90deg, transparent 0 3px, rgb(255 255 255 / 0.12) 3px 45px, transparent 45px 48px) 0 50% / auto 14px repeat-x;
 }
 
 @utility no-scrollbar {
