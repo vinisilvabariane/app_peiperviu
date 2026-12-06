@@ -152,8 +152,9 @@ export function WatchPage() {
             <FavButton game={g} variant="button" />
           </div>
           <p className="w-full text-[12px] text-white/50">
-            <b className="font-semibold text-white/75">Pediu login do Google?</b> O navegador está escondendo a sua conta do player. No Firefox, clique no escudo ao lado do endereço e desligue a
-            proteção só neste site; em qualquer navegador, “Abrir no Drive” resolve. O player é o do Drive: ele toca só o áudio principal do arquivo e não mostra as legendas embutidas.
+            <b className="font-semibold text-white/75">Não tocou ou pediu login?</b> O Google limita quem assiste sem conta: entre na sua conta Google neste navegador (abra drive.google.com) e
+            recarregue. No Firefox, clique também no escudo ao lado do endereço e desligue a proteção só neste site. “Abrir no Drive” sempre funciona. O player é o do Drive: ele toca só o áudio
+            principal do arquivo e não mostra as legendas embutidas.
           </p>
         </div>
       </div>
