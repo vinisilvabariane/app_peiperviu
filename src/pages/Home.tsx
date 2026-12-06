@@ -63,7 +63,7 @@ export function Hero({ picks, label = 'Destaque de hoje' }: { picks: Game[]; lab
 
   // a altura deixa a primeira fileira de capas na mesma tela; o respiro de cima é da barra e do seletor
   const frame = 'relative isolate flex min-h-[470px] items-center overflow-hidden h-[min(62vh,620px)] max-sm:h-[70vh] max-sm:min-h-[520px] max-sm:items-end';
-  const inner = 'gutter relative w-full pt-[136px] pb-12 max-sm:pb-10';
+  const inner = 'gutter relative w-full pt-(--hero-top) pb-12 max-sm:pb-10';
   if (!g) {
     return (
       <section className={frame}>

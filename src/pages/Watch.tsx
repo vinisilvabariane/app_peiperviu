@@ -49,22 +49,34 @@ export function WatchPage() {
     };
   }, [g, ep, series]);
 
+  /* Fechar volta pra página de onde você veio, sem nunca sair do site: se o vídeo foi a primeira página aberta
+     (link direto, favorito), vai pro início. O histórico do navegador conta as páginas de antes do site e as do
+     player do Drive, então não dá pra confiar só nele: o `idx` é a conta do próprio site. */
+  const close = () => {
+    const here = window.history.state?.key;
+    if (!((window.history.state?.idx ?? 0) > 0)) return navigate('/', { replace: true });
+    navigate(-1);
+    // o player do Drive às vezes guarda passos no histórico: se o "voltar" não tirou daqui, sai pelo início
+    setTimeout(() => {
+      if (window.history.state?.key === here && window.location.hash.startsWith('#/assistir/')) navigate('/', { replace: true });
+    }, 400);
+  };
+
   // Esc volta (se o modal não estiver aberto); setas ← → trocam de episódio
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape') {
         if (useUi.getState().modalKey) return useUi.getState().closeGame();
-        return navigate(-1);
+        return close();
       }
       if (g && e.key === 'ArrowRight' && e.shiftKey && next) navigate(watchPath(g, next), { replace: true });
       if (g && e.key === 'ArrowLeft' && e.shiftKey && prev) navigate(watchPath(g, prev), { replace: true });
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g, next, prev, navigate]);
-
-  const close = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
 
   if (!g || !ep) {
     return (

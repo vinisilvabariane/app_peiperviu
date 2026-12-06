@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { norm } from '../lib/format';
+import { useBackCloses } from '../lib/useBackCloses';
 import { useLibrary } from '../store/library';
 import { useUi } from '../store/ui';
 
@@ -25,6 +26,8 @@ export function SideMenu() {
   const consoles = useLibrary((s) => s.shelf).filter((c) => !['filmes', 'series', 'animes'].includes(norm(c.name)));
   const { pathname } = useLocation();
   const first = useRef<HTMLAnchorElement>(null);
+  // o "voltar" do navegador fecha o menu; escolher um item troca de página no lugar do passo do menu (replace)
+  useBackCloses('menu', open ? '1' : null, (v) => setMenu(!!v));
 
   // trocou de página: fecha
   useEffect(() => setMenu(false), [pathname, setMenu]);
@@ -66,7 +69,7 @@ export function SideMenu() {
             const on = isOn(n.to, n.also);
             return (
               <li key={n.to} style={enter(i)}>
-                <NavLink ref={i === 0 ? first : undefined} to={n.to} className={big + ' ' + (on ? 'text-fg' : 'text-fg/60 hover:translate-x-1 hover:text-fg')}>
+                <NavLink ref={i === 0 ? first : undefined} to={n.to} replace className={big + ' ' + (on ? 'text-fg' : 'text-fg/60 hover:translate-x-1 hover:text-fg')}>
                   {on && <span className="absolute top-1/2 -left-4 h-6 w-1 -translate-y-1/2 rounded-full bg-tag" />}
                   {n.label}
                 </NavLink>
@@ -84,7 +87,7 @@ export function SideMenu() {
                 const on = pathname === to;
                 return (
                   <li key={c.id} style={enter(MAIN.length + 1 + i)}>
-                    <NavLink to={to} className={small + ' ' + (on ? 'text-fg' : 'text-fg/60 hover:translate-x-1 hover:text-fg')}>
+                    <NavLink to={to} replace className={small + ' ' + (on ? 'text-fg' : 'text-fg/60 hover:translate-x-1 hover:text-fg')}>
                       {c.name}
                     </NavLink>
                   </li>

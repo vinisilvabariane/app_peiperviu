@@ -1,15 +1,18 @@
-import { LogOut, RefreshCw } from 'lucide-react';
+import { LogOut, PanelLeft, PanelTop, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../store/library';
 import { useSocial } from '../store/social';
+import { useUi } from '../store/ui';
 import { Avatar } from './Avatar';
 
-/* Avatar no canto da barra de cima: perfil, cache, recarregar a lista e sair. */
-export function UserMenu() {
+/* Avatar no canto da barra de cima (ou no pé da barra lateral: `side`): recarregar a lista, trocar o menu de lugar e sair. */
+export function UserMenu({ side }: { side?: boolean }) {
   const me = useSocial((s) => s.me);
   const logout = useSocial((s) => s.logout);
   const refreshing = useLibrary((s) => s.refreshing);
   const load = useLibrary((s) => s.load);
+  const navSide = useUi((s) => s.navSide);
+  const setNavSide = useUi((s) => s.setNavSide);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -42,7 +45,7 @@ export function UserMenu() {
         {refreshing && <RefreshCw size={12} strokeWidth={3} className="absolute -right-0.5 -bottom-0.5 animate-spin rounded-full bg-ink p-0.5 text-fg" />}
       </button>
       {open && (
-        <div role="menu" className="absolute top-12 right-0 z-50 w-64 animate-rise rounded-lg bg-ink-2 p-2 ring-1 ring-line shadow-(--sh-3)">
+        <div role="menu" className={(side ? 'bottom-0 left-14' : 'top-12 right-0') + ' absolute z-50 w-64 animate-rise rounded-lg bg-ink-2 p-2 ring-1 ring-line shadow-(--sh-3)'}>
           <div className="flex items-center gap-3 px-3 pt-1 pb-3">
             <Avatar nick={me.nick} size={40} />
             <div className="min-w-0">
@@ -61,6 +64,18 @@ export function UserMenu() {
           >
             <RefreshCw size={17} strokeWidth={2.2} className={refreshing ? 'animate-spin' : ''} />
             Recarregar a lista do Drive
+          </button>
+          {/* só no computador: no celular a navegação é a barra de baixo */}
+          <button
+            role="menuitem"
+            onClick={() => {
+              close();
+              setNavSide(!navSide);
+            }}
+            className={item + ' max-xl:hidden'}
+          >
+            {navSide ? <PanelTop size={17} strokeWidth={2.2} /> : <PanelLeft size={17} strokeWidth={2.2} />}
+            {navSide ? 'Menu em cima' : 'Menu na lateral'}
           </button>
           <div className="my-1 border-t border-line" />
           <button role="menuitem" onClick={logout} className={item + ' text-tag'}>

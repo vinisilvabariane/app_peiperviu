@@ -1,4 +1,5 @@
 import { ArrowLeft, Download, SquareArrowOutUpRight } from 'lucide-react';
+import { useBackCloses } from '../lib/useBackCloses';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FRANCHISES } from '../data/franchises';
 import { fmtDate, fmtSize, hash } from '../lib/format';
@@ -23,6 +24,8 @@ type TabId = 'eps' | 'more' | 'info';
 export function GameModal() {
   const key = useUi((s) => s.modalKey);
   const close = useUi((s) => s.closeGame);
+  // o "voltar" do navegador fecha os detalhes em vez de sair da página
+  useBackCloses('modal', key, (v) => useUi.setState({ modalKey: v }));
   const g = useLibrary((s) => (key ? s.byKey[key] : undefined));
   const c = useLibrary((s) => (g ? s.byId[g.consoleId] : undefined));
   const all = useLibrary((s) => s.all);

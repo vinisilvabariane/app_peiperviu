@@ -74,7 +74,7 @@ export function KindPage({ section }: { section: Section }) {
   if (!loading && !list.length) {
     return (
       // o espaço em cima deixa livre a barra e o seletor de vitrines
-      <div className="gutter pt-40 pb-28">
+      <div className="gutter pt-40 pb-28 rail:pt-16">
         <EmptyBox>{empty}</EmptyBox>
       </div>
     );

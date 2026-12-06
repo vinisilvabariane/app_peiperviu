@@ -1,5 +1,5 @@
-/** Ingresso com o play, na cor da página atual, e o nome em letra de cartaz. */
-export function Logo() {
+/** Ingresso com o play, na cor da página atual, e o nome em letra de cartaz. `mark` = só o ingresso. */
+export function Logo({ mark }: { mark?: boolean }) {
   return (
     <span className="group inline-flex items-center gap-2.5">
       <svg viewBox="0 0 40 40" aria-hidden className="size-9 transition duration-300 group-hover:-rotate-6">
@@ -13,9 +13,11 @@ export function Logo() {
         <path d="M27.5 11v18" stroke="#fff" strokeWidth="1.6" strokeDasharray="2.2 2.2" />
         <path d="M11 14v12l10.5-6z" fill="#fff" />
       </svg>
-      <span className="display hidden text-[28px] sm:block">
-        PEIPER<span className="text-tint-hi">VIU</span>
-      </span>
+      {!mark && (
+        <span className="display hidden text-[28px] sm:block">
+          PEIPER<span className="text-tint-hi">VIU</span>
+        </span>
+      )}
     </span>
   );
 }

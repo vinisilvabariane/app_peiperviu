@@ -22,7 +22,7 @@ function Billboard({ game: g, console: c, head }: { game: Game; console: GameCon
   return (
     <section className="relative isolate flex min-h-[520px] flex-col h-[min(80vh,700px)]">
       <HeroBackdrop game={g} />
-      <div className="relative z-20 pt-16">{head}</div>
+      <div className="relative z-20 pt-16 rail:pt-6">{head}</div>
       <div key={g.key} className="gutter relative mt-auto w-full animate-rise pb-14">
         <div className="max-w-[min(600px,58vw)] max-sm:max-w-none">
           <span className="sticker">Em destaque · {c.name.trim()}</span>
@@ -101,7 +101,7 @@ export function ConsolePage() {
   if (!games) {
     return (
       <>
-        <div className="pt-16">{chips}</div>
+        <div className="pt-16 rail:pt-6">{chips}</div>
         <div className="gutter py-6">
           <EmptyBox>Carregando {c.name}…</EmptyBox>
         </div>
@@ -111,7 +111,7 @@ export function ConsolePage() {
   if (!games.length) {
     return (
       <>
-        <div className="pt-16">{chips}</div>
+        <div className="pt-16 rail:pt-6">{chips}</div>
         <div className="gutter py-6">
           <EmptyBox>
             <b>{c.name}</b> ainda está vazia. Coloque vídeos nessa pasta do Drive e clique em recarregar.

@@ -57,7 +57,7 @@ export function SearchPage() {
 
   // campo próprio da página: no celular a barra do topo não tem busca
   const field = (
-    <label className="gutter relative flex items-center pt-6 md:hidden">
+    <label className="gutter relative flex items-center pt-6 md:hidden rail:flex rail:max-w-2xl">
       <Search size={18} strokeWidth={2.4} className="pointer-events-none absolute left-[calc(clamp(16px,4vw,60px)+14px)] text-fg/60" />
       <input
         type="search"

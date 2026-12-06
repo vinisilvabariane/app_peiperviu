@@ -24,7 +24,7 @@ export function HeroBackdrop({ game: g }: { game: Game }) {
               <img key={blur} src={blur} alt="" className={'size-full animate-fade object-cover opacity-55 ' + (isSharp(blur) ? 'scale-125 blur-2xl' : 'scale-110')} />
             </div>
           )}
-          <div key={g.key} className="absolute top-[104px] right-[clamp(24px,9vw,150px)] bottom-9 hidden aspect-[2/3] animate-ken lg:block">
+          <div key={g.key} className="absolute top-[max(calc(var(--hero-top)-32px),40px)] right-[clamp(24px,9vw,150px)] bottom-9 hidden aspect-[2/3] animate-ken lg:block">
             <Poster game={g} w={560} className="h-full rounded-lg shadow-(--sh-5) ring-1 ring-white/10" />
           </div>
         </>

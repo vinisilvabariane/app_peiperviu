@@ -95,6 +95,15 @@
   }
 }
 
+/* Barra lateral de ícones (opção do menu da conta): vale só no computador. `rail:` = "com a barra lateral ligada". */
+@custom-variant rail {
+  @media (min-width: 80rem) {
+    [data-nav='side'] & {
+      @slot;
+    }
+  }
+}
+
 /* --tint é a cor da categoria/título em foco: muda em tempo real (ver useTint) */
 @theme inline {
   --color-tint: var(--tint);
@@ -106,6 +115,8 @@
    Aqui não tem moldura nem capa torta: sombras macias e nada inclinado. */
 :root {
   --tint: #e8323c;
+  /* respiro de cima do destaque: a barra do topo e o seletor de vitrines */
+  --hero-top: 136px;
   --tint-mix: white;
   --sh-1: 0 2px 8px -2px #000a;
   --sh-2: 0 8px 20px -8px #000c;
@@ -116,6 +127,13 @@
   --skew: 0deg;
   --tilt: 0deg;
   color-scheme: dark;
+}
+
+/* com a barra lateral não tem barra nem seletor em cima do destaque */
+@media (min-width: 80rem) {
+  [data-nav='side'] {
+    --hero-top: 56px;
+  }
 }
 
 @layer base {

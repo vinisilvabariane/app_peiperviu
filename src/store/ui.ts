@@ -1,5 +1,8 @@
 import { create } from 'zustand';
+import { storage } from '../lib/format';
 import type { SortKey } from '../types';
+
+const NAV_KEY = 'ppv-menu-lateral';
 
 interface UiState {
   /** jogo aberto no modal de detalhes */
@@ -10,6 +13,10 @@ interface UiState {
   /** menu lateral aberto */
   menuOpen: boolean;
   setMenu: (open: boolean) => void;
+
+  /** no computador: navegação numa barra de ícones à esquerda, em vez da barra de cima */
+  navSide: boolean;
+  setNavSide: (side: boolean) => void;
 
   sort: SortKey;
   setSort: (s: SortKey) => void;
@@ -25,6 +32,12 @@ export const useUi = create<UiState>((set) => ({
 
   menuOpen: false,
   setMenu: (menuOpen) => set({ menuOpen }),
+
+  navSide: storage.get<boolean>(NAV_KEY, false),
+  setNavSide: (navSide) => {
+    storage.set(NAV_KEY, navSide);
+    set({ navSide });
+  },
 
   sort: 'az',
   setSort: (sort) => set({ sort }),

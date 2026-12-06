@@ -1,4 +1,4 @@
-import { Heart, Home, Layers, LayoutGrid, Menu, Search, type LucideIcon } from 'lucide-react';
+import { Clapperboard, Heart, Home, Layers, LayoutGrid, Menu, Search, Sparkles, Tv, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { FRANCHISES } from '../data/franchises';
@@ -30,6 +30,18 @@ const NAV: { to: string; label: string; tab?: string; noTop?: boolean; icon: Luc
 ];
 /** ordem na barra de baixo do celular: a lista fica na ponta, perto do polegar */
 const TABS = ['/', '/consoles', '/franquias', '/busca', '/minha-lista'].map((to) => NAV.find((n) => n.to === to)!);
+
+/** barra lateral (opção): só ícones, com as vitrines junto, já que nela não tem o seletor em pílula */
+const RAIL: { to: string; label: string; icon: LucideIcon; also?: string }[] = [
+  { to: '/busca', label: 'Buscar', icon: Search },
+  { to: '/', label: 'Início', icon: Home },
+  { to: '/filmes', label: 'Filmes', icon: Clapperboard },
+  { to: '/series', label: 'Séries', icon: Tv },
+  { to: '/animes', label: 'Animes', icon: Sparkles },
+  { to: '/minha-lista', label: 'Minha lista', icon: Heart },
+  { to: '/consoles', label: 'Categorias', icon: LayoutGrid, also: '/console/' },
+  { to: '/franquias', label: 'Sagas', icon: Layers, also: '/franquia/' },
+];
 
 function useNavActive() {
   const { pathname } = useLocation();
@@ -87,13 +99,15 @@ function SearchBox() {
       const typing = /input|textarea|select/i.test(document.activeElement?.tagName || '');
       if (e.key === '/' && !typing) {
         e.preventDefault();
+        // com a barra lateral este campo não aparece: a busca tem página própria
+        if (!input.current?.offsetParent) return navigate('/busca');
         input.current?.focus();
         input.current?.select();
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, []);
+  }, [navigate]);
 
   const change = (value: string) => {
     setQ(value);
@@ -155,7 +169,7 @@ function TopBar() {
     <header
       className={
         // três colunas: os dois cantos com a mesma largura, pra navegação ficar no centro exato (em cima do seletor)
-        'gutter fixed inset-x-0 top-0 z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 transition-colors duration-300 ' +
+        'gutter fixed inset-x-0 top-0 z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 transition-colors duration-300 rail:hidden ' +
         // o fio embaixo separa a barra do seletor de vitrines
         (clear && !scrolled ? 'shadow-[0_1px_0_rgb(255_255_255/0.1)]' : 'bg-ink shadow-[0_1px_0_var(--color-line)]')
       }
@@ -207,7 +221,7 @@ function SectionSwitch() {
   const idx = sectionIndex(pathname);
   if (idx < 0) return null;
   return (
-    <nav aria-label="Vitrines" className="gutter absolute inset-x-0 top-[78px] z-20 flex justify-center">
+    <nav aria-label="Vitrines" className="gutter absolute inset-x-0 top-[78px] z-20 flex justify-center rail:hidden">
       <div className="relative grid w-full max-w-[27rem] grid-cols-4 rounded-full bg-ink/55 p-1 shadow-(--sh-2) ring-1 ring-white/12 backdrop-blur-md">
         <span
           aria-hidden
@@ -226,6 +240,43 @@ function SectionSwitch() {
         ))}
       </div>
     </nav>
+  );
+}
+
+/** Barra lateral (opção "Menu na lateral" do menu da conta, só no computador): ícones numa coluna à esquerda,
+    o atual com um traço vermelho embaixo; o nome aparece ao passar o mouse. Substitui a barra de cima e o seletor. */
+function SideRail() {
+  const { pathname } = useLocation();
+  return (
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[88px] flex-col items-center justify-between bg-ink py-5 rail:flex">
+      <Link to="/" aria-label="Peiperviu, início">
+        <Logo mark />
+      </Link>
+      <nav aria-label="Principal" className="flex flex-col items-center gap-1.5">
+        {RAIL.map((n) => {
+          const on = pathname === n.to || (n.to !== '/' && pathname.startsWith(n.to + '/')) || (!!n.also && pathname.startsWith(n.also));
+          return (
+            <Link
+              key={n.to}
+              to={n.to}
+              aria-label={n.label}
+              aria-current={on ? 'page' : undefined}
+              className={'group/it relative grid size-12 place-items-center rounded-xl transition-colors hover:bg-white/[.07] ' + (on ? 'text-fg' : 'text-fg/55 hover:text-fg')}
+            >
+              <n.icon size={24} strokeWidth={on ? 2.4 : 1.9} />
+              {on && <span aria-hidden className="absolute bottom-0.5 h-[3px] w-6 rounded-full bg-tag" />}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute left-full z-10 ml-2 rounded-md bg-fg px-2.5 py-1 text-[13px] font-bold whitespace-nowrap text-ink opacity-0 shadow-(--sh-2) transition-opacity group-hover/it:opacity-100 group-focus-visible/it:opacity-100"
+              >
+                {n.label}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+      <UserMenu side />
+    </aside>
   );
 }
 
@@ -309,23 +360,24 @@ export function Layout() {
   const error = useLibrary((s) => s.error);
   const { pathname } = useLocation();
   const clear = bleeds(pathname);
+  const navSide = useUi((s) => s.navSide);
   useEscape();
 
-  // trocou de página: volta pro topo e fecha o modal
+  // trocou de página: volta pro topo (o modal fecha sozinho: ele acompanha o histórico, ver useBackCloses)
   useEffect(() => {
     window.scrollTo(0, 0);
-    useUi.getState().closeGame();
   }, [pathname]);
 
   return (
-    <div className="relative min-h-screen">
+    <div data-nav={navSide ? 'side' : 'top'} className="relative min-h-screen">
       {/* brilho na cor do título em foco: rola junto com a página (fundo fixo travava a rolagem) */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[90vh] bg-[radial-gradient(90%_60%_at_50%_-10%,color-mix(in_srgb,var(--tint)_22%,transparent),transparent_70%)]" />
       <TopBar />
-      <main className={'relative pb-28 xl:pb-16 ' + (clear && status !== 'error' ? '' : 'pt-16')}>{status === 'error' ? <ErrorBox message={error} /> : <Outlet />}</main>
+      <SideRail />
+      <main className={'relative pb-28 xl:pb-16 rail:pl-[88px] ' + (clear && status !== 'error' ? '' : 'pt-16 rail:pt-8')}>{status === 'error' ? <ErrorBox message={error} /> : <Outlet />}</main>
       {/* sombra no topo das páginas com imagem de ponta a ponta: dá leitura pra barra e pro seletor */}
       {clear && status !== 'error' && (
-        <div aria-hidden className={'pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/80 via-black/40 to-transparent ' + (sectionIndex(pathname) >= 0 ? 'h-44' : 'h-24')} />
+        <div aria-hidden className={'pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/80 via-black/40 to-transparent rail:hidden ' + (sectionIndex(pathname) >= 0 ? 'h-44' : 'h-24')} />
       )}
       {status !== 'error' && <SectionSwitch />}
       <TabBar />
