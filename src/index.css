@@ -1,0 +1,240 @@
+@import 'tailwindcss';
+
+/* ---------- tema: sessão da meia-noite ----------
+   Fundo azul-noite (não preto: a sala com a luz apagada e a tela acesa), texto num branco quente
+   (a luz do projetor), o vermelho do ingresso só no logo e no progresso, e o dourado da lâmpada
+   do letreiro pro Top 10. A cor que muda é a do título em foco (--tint), num brilho no topo.
+   Nomes: ink = fundo, fg = texto, edge = contorno fino, shade = sombra, tag = vermelho. */
+@theme {
+  --color-ink: #090b14;
+  --color-ink-2: #121625;
+  --color-ink-3: #1c2133;
+  --color-line: #262c40;
+  --color-fg: #f3f1ec;
+  --color-muted: #8e93a6;
+  --color-tag: #e8323c;
+  --color-on-tag: #ffffff;
+  --color-edge: #34313d;
+  --color-shade: #000000;
+  --color-heart: #ff5470;
+  --color-gold: #f5c451;
+
+  --font-display: 'Bricolage Grotesque', 'Onest', system-ui, sans-serif;
+  --font-sans: 'Onest', system-ui, sans-serif;
+  --font-mono: 'Red Hat Mono', ui-monospace, Consolas, monospace;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.4rem;
+  --radius-lg: 0.6rem;
+
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade: fade 0.25s ease both;
+  --animate-pop: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  --animate-marquee: marquee 70s linear infinite;
+  --animate-tick: tick 0.12s ease-out;
+  --animate-heart: heart 0.9s ease both;
+  --animate-ken: ken 24s ease-out both;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(12px); }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+  }
+  @keyframes pop {
+    40% { transform: scale(1.35); }
+  }
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+  @keyframes tick {
+    from { transform: translateX(-50%) scale(1.04); }
+  }
+  /* fundo do destaque: aproxima devagar, como câmera parada que fecha o plano */
+  @keyframes ken {
+    from { transform: scale(1.12); opacity: 0; }
+    12% { opacity: 1; }
+    to { transform: scale(1); }
+  }
+  /* coração grande do toque duplo no post */
+  @keyframes heart {
+    0% { opacity: 0; transform: scale(0.3); }
+    15% { opacity: 1; transform: scale(1.2); }
+    30% { transform: scale(1); }
+    75% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.1); }
+  }
+  /* abertura: o canhoto do ingresso solta e cai, e o resto some */
+  @keyframes tear {
+    0%, 35% { transform: none; opacity: 1; }
+    100% { transform: translate(18px, 46px) rotate(24deg); opacity: 0; }
+  }
+  @keyframes splash-out {
+    0%, 70% { opacity: 1; }
+    100% { opacity: 0; visibility: hidden; }
+  }
+  @keyframes splash-in {
+    from { transform: scale(0.82); opacity: 0; }
+  }
+  /* itens do menu lateral entrando da esquerda, um depois do outro */
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(-18px); }
+  }
+  /* traço do destaque atual enchendo até trocar */
+  @keyframes fill {
+    from { transform: scaleX(0); }
+  }
+  @keyframes burst {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)); }
+  }
+}
+
+/* --tint é a cor da categoria/título em foco: muda em tempo real (ver useTint) */
+@theme inline {
+  --color-tint: var(--tint);
+  /* tint clareado pra virar texto legível no fundo escuro */
+  --color-tint-hi: color-mix(in srgb, var(--tint) 60%, white);
+}
+
+/* As páginas herdadas usam estas variáveis de forma (moldura, inclinação, sombras).
+   Aqui não tem moldura nem capa torta: sombras macias e nada inclinado. */
+:root {
+  --tint: #e8323c;
+  --tint-mix: white;
+  --sh-1: 0 2px 8px -2px #000a;
+  --sh-2: 0 8px 20px -8px #000c;
+  --sh-3: 0 18px 40px -14px #000;
+  --sh-4: 0 22px 50px -16px #000;
+  --sh-5: 0 30px 70px -20px #000;
+  --bw: 0px;
+  --skew: 0deg;
+  --tilt: 0deg;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    scrollbar-color: #3a3744 transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    overflow-x: hidden;
+  }
+  button,
+  a,
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-tag) 55%, transparent);
+  }
+}
+
+/* ---------- utilitários próprios ---------- */
+
+/* margem lateral da página */
+@utility gutter {
+  padding-inline: clamp(16px, 4vw, 60px);
+}
+
+/* título grande (nome do filme no destaque, cabeçalho de página) */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 82, 'opsz' 96;
+  line-height: 0.94;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* nome da fileira ("Top 10 de hoje", "Sagas") */
+@utility plate {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variation-settings: 'wdth' 90, 'opsz' 24;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+/* etiqueta pequena ("Destaque de hoje", "Hoje você assiste") */
+@utility sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--color-fg);
+  white-space: nowrap;
+  &::before {
+    content: '';
+    width: 1.6em;
+    height: 2px;
+    background: var(--color-tag);
+  }
+}
+
+/* número do Top 10: etiqueta dourada */
+@utility seal {
+  display: grid;
+  place-items: center;
+  background: var(--color-gold);
+  color: #1a1408;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 75;
+  line-height: 1;
+  border-radius: 3px;
+  box-shadow: var(--sh-1);
+}
+
+/* botão "Assistir": um ingresso, com o recorte redondo nas duas pontas */
+@utility ticket {
+  -webkit-mask:
+    radial-gradient(circle at 0 50%, transparent 6px, #000 6.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 6px, #000 6.5px) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 50%, transparent 6px, #000 6.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 6px, #000 6.5px) right / 51% 100% no-repeat;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* confete do sorteio */
+.burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--k);
+  animation: burst 1.3s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
