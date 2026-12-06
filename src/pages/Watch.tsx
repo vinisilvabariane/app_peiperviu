@@ -152,8 +152,8 @@ export function WatchPage() {
             <FavButton game={g} variant="button" />
           </div>
           <p className="w-full text-[12px] text-white/50">
-            Não carregou? Vídeos muito acessados batem no limite do Google por um tempo. Use “Abrir no Drive” ou baixe o arquivo. O player é o do Drive: ele toca só o áudio principal do arquivo e
-            não mostra as legendas embutidas.
+            <b className="font-semibold text-white/75">Pediu login do Google?</b> O navegador está escondendo a sua conta do player. No Firefox, clique no escudo ao lado do endereço e desligue a
+            proteção só neste site; em qualquer navegador, “Abrir no Drive” resolve. O player é o do Drive: ele toca só o áudio principal do arquivo e não mostra as legendas embutidas.
           </p>
         </div>
       </div>
