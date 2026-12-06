@@ -1,4 +1,4 @@
-import { Clapperboard, Heart, Home, Layers, LayoutGrid, Menu, Search, Tv, type LucideIcon } from 'lucide-react';
+import { Heart, Home, Layers, LayoutGrid, Menu, Search, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { FRANCHISES } from '../data/franchises';
@@ -10,21 +10,32 @@ import { Logo } from './Logo';
 import { SideMenu } from './SideMenu';
 import { UserMenu } from './UserMenu';
 
-/** tab = nome mais curto pra barra de baixo do celular, onde cada item tem pouco espaço;
-    noTab = só no menu de cima (computador), fora da barra de baixo */
-const NAV: { to: string; label: string; tab?: string; noTab?: boolean; noTop?: boolean; icon: LucideIcon; also?: string }[] = [
-  { to: '/', label: 'Início', icon: Home },
-  { to: '/filmes', label: 'Filmes', icon: Clapperboard },
-  { to: '/series', label: 'Séries', icon: Tv },
-  { to: '/consoles', label: 'Categorias', icon: LayoutGrid, also: '/console/', noTab: true },
-  { to: '/franquias', label: 'Sagas', icon: Layers, also: '/franquia/', noTab: true },
-  { to: '/busca', label: 'Buscar', icon: Search, noTop: true },
-  { to: '/minha-lista', label: 'Minha lista', tab: 'Lista', icon: Heart },
+/** As vitrines do início: o seletor em pílula logo abaixo da barra troca entre elas. */
+const SECTIONS = [
+  { to: '/', label: 'Para você' },
+  { to: '/filmes', label: 'Filmes' },
+  { to: '/series', label: 'Séries' },
+  { to: '/animes', label: 'Animes' },
 ];
+const sectionIndex = (pathname: string) => SECTIONS.findIndex((x) => x.to === pathname);
+
+/** tab = nome mais curto pra barra de baixo do celular, onde cada item tem pouco espaço;
+    noTop = fora da barra de cima do computador (lá a busca já é um campo) */
+const NAV: { to: string; label: string; tab?: string; noTop?: boolean; icon: LucideIcon; also?: string }[] = [
+  { to: '/', label: 'Início', icon: Home },
+  { to: '/minha-lista', label: 'Minha lista', tab: 'Lista', icon: Heart },
+  { to: '/consoles', label: 'Categorias', icon: LayoutGrid, also: '/console/' },
+  { to: '/franquias', label: 'Sagas', icon: Layers, also: '/franquia/' },
+  { to: '/busca', label: 'Buscar', icon: Search, noTop: true },
+];
+/** ordem na barra de baixo do celular: a lista fica na ponta, perto do polegar */
+const TABS = ['/', '/consoles', '/franquias', '/busca', '/minha-lista'].map((to) => NAV.find((n) => n.to === to)!);
 
 function useNavActive() {
   const { pathname } = useLocation();
-  return (n: (typeof NAV)[number]) => pathname === n.to || (n.to !== '/' && pathname.startsWith(n.to + '/')) || (!!n.also && pathname.startsWith(n.also));
+  return (n: (typeof NAV)[number]) =>
+    // "Início" vale pras quatro vitrines (Para você, Filmes, Séries, Animes)
+    n.to === '/' ? sectionIndex(pathname) >= 0 : pathname === n.to || pathname.startsWith(n.to + '/') || (!!n.also && pathname.startsWith(n.also));
 }
 
 /** Onde a busca vale agora: dentro de um console, de uma franquia, ou no acervo todo. */
@@ -102,7 +113,7 @@ function SearchBox() {
   };
 
   return (
-    <label className="group relative ml-auto flex h-10 min-w-0 flex-1 items-center max-md:hidden sm:max-w-xs lg:max-w-sm xl:min-w-36 2xl:min-w-52">
+    <label className="group relative ml-auto flex h-10 min-w-0 flex-1 items-center max-md:hidden sm:max-w-xs lg:max-w-sm xl:max-w-64 2xl:max-w-sm">
       <Search size={17} strokeWidth={2.5} className="pointer-events-none absolute left-3.5 text-fg/60 transition group-focus-within:text-fg" />
       <input
         ref={input}
@@ -125,11 +136,12 @@ function SearchBox() {
 }
 
 /** páginas que começam com imagem de ponta a ponta: a barra do topo fica transparente por cima */
-const bleeds = (pathname: string) => pathname === '/' || pathname === '/filmes' || pathname === '/series' || pathname.startsWith('/console/');
+const bleeds = (pathname: string) => sectionIndex(pathname) >= 0 || pathname.startsWith('/console/');
 
 function TopBar() {
   const setMenu = useUi((s) => s.setMenu);
   const { pathname } = useLocation();
+  const isActive = useNavActive();
   const clear = bleeds(pathname);
   const [scrolled, setScrolled] = useState(false);
 
@@ -142,21 +154,41 @@ function TopBar() {
   return (
     <header
       className={
-        'gutter fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 transition-colors duration-300 xl:gap-2 2xl:gap-3 ' +
-        (clear && !scrolled ? 'bg-linear-to-b from-black/80 to-transparent' : 'bg-ink shadow-[0_1px_0_var(--color-line)]')
+        'gutter fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 transition-colors duration-300 ' +
+        // o fio embaixo separa a barra do seletor de vitrines
+        (clear && !scrolled ? 'shadow-[0_1px_0_rgb(255_255_255/0.1)]' : 'bg-ink shadow-[0_1px_0_var(--color-line)]')
       }
     >
       <button
         onClick={() => setMenu(true)}
         aria-label="Abrir o menu"
         title="Menu"
-        className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full text-fg transition hover:bg-white/10"
+        className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full text-fg transition hover:bg-white/10 xl:hidden"
       >
         <Menu size={24} strokeWidth={2.2} />
       </button>
       <Link to="/" aria-label="Peiperviu, início" className="shrink-0">
         <Logo />
       </Link>
+
+      {/* computador: as seções na própria barra, ícone e nome; a atual fica acesa */}
+      <nav aria-label="Principal" className="ml-5 hidden items-center gap-1 xl:flex 2xl:ml-8 2xl:gap-2">
+        {NAV.filter((n) => !n.noTop).map((n) => {
+          const on = isActive(n);
+          return (
+            <Link
+              key={n.to}
+              to={n.to}
+              aria-current={on ? 'page' : undefined}
+              className={'flex h-10 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors ' + (on ? 'text-fg' : 'text-fg/55 hover:text-fg')}
+            >
+              <n.icon size={19} strokeWidth={on ? 2.5 : 2} />
+              {n.label}
+            </Link>
+          );
+        })}
+      </nav>
+
       <div className="flex-1 md:hidden" />
       <SearchBox />
       <UserMenu />
@@ -164,15 +196,44 @@ function TopBar() {
   );
 }
 
-/** Navegação de baixo, no celular e tablet. */
+/** Seletor de vitrines (Para você, Filmes, Séries, Animes): uma pílula no centro, logo abaixo da barra.
+    A parte clara desliza até a opção escolhida. Rola junto com a página. */
+function SectionSwitch() {
+  const { pathname } = useLocation();
+  const idx = sectionIndex(pathname);
+  if (idx < 0) return null;
+  return (
+    <nav aria-label="Vitrines" className="gutter absolute inset-x-0 top-[78px] z-20 flex justify-center">
+      <div className="relative grid w-full max-w-[27rem] grid-cols-4 rounded-full bg-ink/55 p-1 shadow-(--sh-2) ring-1 ring-white/12 backdrop-blur-md">
+        <span
+          aria-hidden
+          style={{ transform: `translateX(${idx * 100}%)` }}
+          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-full bg-fg transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+        />
+        {SECTIONS.map((x, i) => (
+          <Link
+            key={x.to}
+            to={x.to}
+            aria-current={i === idx ? 'page' : undefined}
+            className={'plate relative grid h-10 place-items-center rounded-full text-[15px] whitespace-nowrap transition-colors duration-300 max-sm:h-9 max-sm:text-sm ' + (i === idx ? 'text-ink' : 'text-fg/75 hover:text-fg')}
+          >
+            {x.label}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+/** Navegação de baixo, no celular e tablet. Filmes, Séries e Animes ficam no seletor do topo do Início. */
 function TabBar() {
   const isActive = useNavActive();
   return (
     <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] xl:hidden">
-      {NAV.filter((n) => !n.noTab).map((n) => {
+      {TABS.map((n) => {
         const on = isActive(n);
         return (
-          <NavLink key={n.to} to={n.to} className={'flex min-w-0 flex-auto flex-col items-center gap-1 px-0.5 py-2.5 text-[10px] font-semibold tracking-tight transition ' + (on ? 'text-fg' : 'text-muted')}>
+          <NavLink key={n.to} to={n.to} className={'flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2.5 text-[10px] font-semibold tracking-tight transition ' + (on ? 'text-fg' : 'text-muted')}>
             <n.icon size={20} strokeWidth={on ? 2.4 : 1.9} />
             <span className="max-w-full truncate">{n.tab || n.label}</span>
           </NavLink>
@@ -257,7 +318,12 @@ export function Layout() {
       {/* brilho na cor do título em foco: rola junto com a página (fundo fixo travava a rolagem) */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[90vh] bg-[radial-gradient(90%_60%_at_50%_-10%,color-mix(in_srgb,var(--tint)_22%,transparent),transparent_70%)]" />
       <TopBar />
-      <main className={'relative pb-28 xl:pb-16 ' + (clear ? '' : 'pt-16')}>{status === 'error' ? <ErrorBox message={error} /> : <Outlet />}</main>
+      <main className={'relative pb-28 xl:pb-16 ' + (clear && status !== 'error' ? '' : 'pt-16')}>{status === 'error' ? <ErrorBox message={error} /> : <Outlet />}</main>
+      {/* sombra no topo das páginas com imagem de ponta a ponta: dá leitura pra barra e pro seletor */}
+      {clear && status !== 'error' && (
+        <div aria-hidden className={'pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/80 via-black/40 to-transparent ' + (sectionIndex(pathname) >= 0 ? 'h-44' : 'h-24')} />
+      )}
+      {status !== 'error' && <SectionSwitch />}
       <TabBar />
       <SideMenu />
       <GameModal />

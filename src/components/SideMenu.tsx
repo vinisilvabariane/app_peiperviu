@@ -8,8 +8,9 @@ import { useUi } from '../store/ui';
 /** Seções fixas do topo do menu. */
 const MAIN: { to: string; label: string; also?: string }[] = [
   { to: '/', label: 'Início' },
-  { to: '/series', label: 'Séries' },
   { to: '/filmes', label: 'Filmes' },
+  { to: '/series', label: 'Séries' },
+  { to: '/animes', label: 'Animes' },
   { to: '/minha-lista', label: 'Minha lista' },
   { to: '/franquias', label: 'Sagas', also: '/franquia/' },
   { to: '/consoles', label: 'Categorias' },
@@ -20,8 +21,8 @@ const MAIN: { to: string; label: string; also?: string }[] = [
 export function SideMenu() {
   const open = useUi((s) => s.menuOpen);
   const setMenu = useUi((s) => s.setMenu);
-  // as pastas "Filmes" e "Séries" já estão em cima (as páginas juntam tudo de cada tipo)
-  const consoles = useLibrary((s) => s.shelf).filter((c) => !['filmes', 'series'].includes(norm(c.name)));
+  // as pastas "Filmes", "Séries" e "Animes" já estão em cima (cada uma tem a sua vitrine)
+  const consoles = useLibrary((s) => s.shelf).filter((c) => !['filmes', 'series', 'animes'].includes(norm(c.name)));
   const { pathname } = useLocation();
   const first = useRef<HTMLAnchorElement>(null);
 

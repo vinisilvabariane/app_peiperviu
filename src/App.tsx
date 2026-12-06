@@ -38,8 +38,9 @@ export function App() {
         <Route path="assistir/:key/:ep" element={<WatchPage />} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
-          <Route path="filmes" element={<KindPage key="movie" kind="movie" />} />
-          <Route path="series" element={<KindPage key="series" kind="series" />} />
+          <Route path="filmes" element={<KindPage key="movie" section="movie" />} />
+          <Route path="series" element={<KindPage key="series" section="series" />} />
+          <Route path="animes" element={<KindPage key="anime" section="anime" />} />
           <Route path="consoles" element={<Consoles />} />
           <Route path="console/:id" element={<ConsolePage />} />
           <Route path="franquias" element={<Franchises />} />
