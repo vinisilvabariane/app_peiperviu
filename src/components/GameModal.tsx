@@ -5,7 +5,7 @@ import { fmtDate, fmtSize, hash } from '../lib/format';
 import { downloadUrl, driveUrl, epSummary, franchiseGames } from '../lib/games';
 import { useLibrary } from '../store/library';
 import { useUi } from '../store/ui';
-import { resumeEp, shortEp, useWatching } from '../store/watching';
+import { fmtClock, resumeEp, shortEp, useWatching } from '../store/watching';
 import type { Game } from '../types';
 import { Episodes } from './Episodes';
 import { FavButton } from './FavButton';
@@ -115,7 +115,8 @@ export function GameModal() {
                   Está em Continuar assistindo
                   {(() => {
                     const ep = resumeEp(g, entry);
-                    return ep ? ' · parou em ' + shortEp(ep) : '';
+                    const at = entry?.s ? fmtClock(entry.s) : '';
+                    return ep ? ' · parou em ' + shortEp(ep) + (at ? ' (' + at + ')' : '') : at ? ' · parou em ' + at : '';
                   })()}
                 </span>
                 <span className="text-fg/30">•</span>

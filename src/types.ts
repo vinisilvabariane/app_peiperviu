@@ -146,6 +146,9 @@ export interface MyItem {
   t: number;
   jogo: string;
   ep: string;
+  /** continuar: onde parou e duração do vídeo, em segundos */
+  s?: number;
+  d?: number;
 }
 export type MyData = Record<MyListName, MyItem[]>;
 /** Uma mudança mandada pro Apps Script (fn "salvar"). ep "*" no del dos assistidos = título inteiro. */
@@ -157,4 +160,7 @@ export interface SyncOp {
   nome?: string;
   epNome?: string;
   t?: number;
+  /** continuar: onde parou e duração, em segundos */
+  s?: number;
+  d?: number;
 }

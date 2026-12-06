@@ -1,11 +1,13 @@
-import { ChevronLeft, ChevronRight, Download, Info, SquareArrowOutUpRight, Subtitles, X } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { ChevronLeft, ChevronRight, Download, Info, MonitorPlay, SquareArrowOutUpRight, Subtitles, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Episodes } from '../components/Episodes';
 import { FavButton } from '../components/FavButton';
 import { GameModal } from '../components/GameModal';
+import { VideoPlayer, type PlayerMode } from '../components/VideoPlayer';
 import { fmtSize } from '../lib/format';
-import { fileDownloadUrl, previewUrl, watchPath } from '../lib/games';
+import { fileDownloadUrl, watchPath } from '../lib/games';
+import { HAS_STREAM } from '../lib/stream';
 import { useTint } from '../lib/useTint';
 import { useLibrary, useStillLoading } from '../store/library';
 import { useUi } from '../store/ui';
@@ -15,7 +17,8 @@ import type { Episode, Game } from '../types';
 /** o vídeo que abre quando não vem episódio na URL: o primeiro da série ou o maior arquivo do filme */
 const defaultEp = (g: Game): Episode | undefined => (g.kind === 'series' ? g.eps[0] : g.eps.reduce<Episode | undefined>((m, e) => (!m || e.size > m.size ? e : m), undefined));
 
-/* Tela de assistir: o player do próprio Google Drive num iframe, em tela cheia, fora do Layout.
+/* Tela de assistir, em tela cheia, fora do Layout. Toca no player do site (arquivo original) e,
+   se o navegador não entender o arquivo, cai no player do próprio Drive.
    Séries ganham a lista de episódios ao lado e os botões de anterior/próximo. */
 export function WatchPage() {
   const { key = '', ep: epId } = useParams();
@@ -30,6 +33,14 @@ export function WatchPage() {
   const series = g?.kind === 'series';
   const prev = series && idx > 0 ? g!.eps[idx - 1] : undefined;
   const next = series && idx >= 0 && idx < g!.eps.length - 1 ? g!.eps[idx + 1] : undefined;
+
+  // qual player: volta pro do site a cada episódio novo; why = por que caiu no do Drive
+  const [pick, setPick] = useState<{ id: string; mode: PlayerMode; why: string }>();
+  const mode: PlayerMode = pick?.id === ep?.id ? pick!.mode : HAS_STREAM ? 'site' : 'drive';
+  const why = pick?.id === ep?.id ? pick!.why : '';
+  const epId2 = ep?.id || '';
+  const onFail = useCallback((w: string) => setPick({ id: epId2, mode: 'drive', why: w }), [epId2]);
+  const goNext = useCallback(() => g && next && navigate(watchPath(g, next), { replace: true }), [g, next, navigate]);
 
   // guarda pro "Continuar assistindo"
   useEffect(() => {
@@ -104,17 +115,10 @@ export function WatchPage() {
           )}
         </header>
 
-        {/* player: o do Drive. key = troca de vídeo recria o iframe */}
+        {/* player */}
         <div className="relative flex flex-1 items-center justify-center bg-black">
           <div className="aspect-video w-full lg:absolute lg:inset-0 lg:aspect-auto">
-            <iframe
-              key={ep.id}
-              src={previewUrl(ep.id)}
-              title={series ? g.title + ' · ' + ep.label : g.title}
-              allow="autoplay; fullscreen; picture-in-picture"
-              allowFullScreen
-              className="size-full border-0"
-            />
+            <VideoPlayer game={g} ep={ep} mode={mode} next={next} onNext={goNext} onFail={onFail} />
           </div>
         </div>
 
@@ -142,6 +146,16 @@ export function WatchPage() {
               Legenda{ep.subs.length > 1 ? ' ' + (s.file.match(/\.([a-z]{2,3}(?:-[a-z]{2})?)\.(srt|ass|ssa|vtt|sub)$/i)?.[1] || '') : ''}
             </a>
           ))}
+          {HAS_STREAM && (
+            <button
+              className={nav}
+              onClick={() => setPick({ id: ep.id, mode: mode === 'site' ? 'drive' : 'site', why: '' })}
+              title={mode === 'site' ? 'Toca quase tudo, mas em qualidade menor' : 'Arquivo original, legendas e continuar do minuto'}
+            >
+              <MonitorPlay size={17} strokeWidth={2.4} />
+              {mode === 'site' ? 'Usar o player do Drive' : 'Usar o player do site'}
+            </button>
+          )}
           <a className={nav} href={'https://drive.google.com/file/d/' + ep.id + '/view'} target="_blank" rel="noopener">
             <SquareArrowOutUpRight size={16} strokeWidth={2.4} />
             Abrir no Drive
@@ -154,7 +168,11 @@ export function WatchPage() {
             <FavButton game={g} variant="button" />
           </div>
           <p className="w-full text-[12px] text-white/50">
-            Não carregou? Vídeos muito acessados batem no limite do Google por um tempo. Use “Abrir no Drive” ou baixe o arquivo.
+            {why
+              ? 'Tocando no player do Drive: ' + why
+              : mode === 'site'
+                ? 'Sem imagem ou sem som? Use o player do Drive, que toca quase todo formato. Atalhos: espaço pausa, ← → 10 s, F tela cheia, M mudo.'
+                : 'Não carregou? Vídeos muito acessados batem no limite do Google por um tempo. Use “Abrir no Drive” ou baixe o arquivo.'}
           </p>
         </div>
       </div>

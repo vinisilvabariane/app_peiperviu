@@ -14,7 +14,7 @@ export function Logo() {
         <path d="M11 14v12l10.5-6z" fill="#fff" />
       </svg>
       <span className="display hidden text-[28px] sm:block">
-        PEIPER<span className="text-tint-hi">VIEU</span>
+        PEIPER<span className="text-tint-hi">VIU</span>
       </span>
     </span>
   );

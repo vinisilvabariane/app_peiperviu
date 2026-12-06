@@ -21,7 +21,12 @@ const schedule = (ms: number) => {
 
 export function enqueue(...ops: SyncOp[]) {
   const t = Date.now();
-  queue.push(...ops.map((o) => ({ t, ...o })));
+  ops.forEach((o) => {
+    // o player manda onde parou de tempos em tempos: só a última posição de cada título precisa ir
+    const prev = queue[queue.length - 1];
+    if (!busy && prev && o.l === 'continuar' && o.a === 'add' && prev.l === 'continuar' && prev.a === 'add' && prev.jogo === o.jogo) queue.pop();
+    queue.push({ t, ...o });
+  });
   save();
   schedule(700);
 }
@@ -58,7 +63,7 @@ export function applyOps(data: MyData, ops: SyncOp[]): MyData {
   ops.forEach((o) => {
     const ep = o.ep || '';
     out[o.l] = out[o.l].filter((r) => !(r.jogo === o.jogo && (o.l !== 'assistidos' || ep === '*' || r.ep === ep)));
-    if (o.a === 'add') out[o.l].push({ t: o.t || Date.now(), jogo: o.jogo, ep: ep === '*' ? '' : ep });
+    if (o.a === 'add') out[o.l].push({ t: o.t || Date.now(), jogo: o.jogo, ep: ep === '*' ? '' : ep, ...(o.s ? { s: o.s, d: o.d || 0 } : {}) });
   });
   return out;
 }

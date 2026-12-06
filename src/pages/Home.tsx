@@ -17,7 +17,7 @@ import { useTint } from '../lib/useTint';
 import { useFavs } from '../store/favorites';
 import { useLibrary, useStillLoading } from '../store/library';
 import { useUi } from '../store/ui';
-import { resumeEp, shortEp, useWatching } from '../store/watching';
+import { entryPct, resumeEp, shortEp, useWatching } from '../store/watching';
 import type { Game, GameConsole } from '../types';
 
 /* Página inicial: o destaque do dia no topo e, embaixo, as prateleiras. */
@@ -189,7 +189,7 @@ function ContinueRail() {
   return (
     <Rail title="Continuar assistindo" className="mt-2">
       {list.map(({ g, e }) => (
-        <GameCard key={g.key} game={g} resume={resumeEp(g, e)} continuing className="w-[124px] shrink-0 snap-start sm:w-[160px] xl:w-[176px]" />
+        <GameCard key={g.key} game={g} resume={resumeEp(g, e)} pct={entryPct(e)} continuing className="w-[124px] shrink-0 snap-start sm:w-[160px] xl:w-[176px]" />
       ))}
     </Rail>
   );

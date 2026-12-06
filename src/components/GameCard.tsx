@@ -19,6 +19,7 @@ export const GameCard = memo(function GameCard({
   game: g,
   resume,
   continuing,
+  pct,
   className = '',
 }: {
   game: Game;
@@ -26,6 +27,8 @@ export const GameCard = memo(function GameCard({
   play?: boolean;
   resume?: Episode;
   continuing?: boolean;
+  /** quanto do vídeo já foi (0 a 1), quando o player do site contou */
+  pct?: number;
   className?: string;
 }) {
   const openGame = useUi((s) => s.openGame);
@@ -75,12 +78,12 @@ export const GameCard = memo(function GameCard({
         </div>
       </div>
 
-      {resume && (
+      {(resume || pct != null) && (
         <div className="mt-2 flex items-center gap-2 text-[12px]">
           <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/15">
-            <span className="block h-full bg-tag" style={{ width: Math.max(8, ((g.eps.indexOf(resume) + 1) / g.eps.length) * 100) + '%' }} />
+            <span className="block h-full bg-tag" style={{ width: Math.max(6, (pct ?? (resume ? (g.eps.indexOf(resume) + 1) / g.eps.length : 0)) * 100) + '%' }} />
           </span>
-          <span className="shrink-0 font-mono text-muted">{resume.season != null && resume.ep != null ? `T${resume.season}:E${resume.ep}` : resume.label}</span>
+          {resume && <span className="shrink-0 font-mono text-muted">{resume.season != null && resume.ep != null ? `T${resume.season}:E${resume.ep}` : resume.label}</span>}
         </div>
       )}
     </div>

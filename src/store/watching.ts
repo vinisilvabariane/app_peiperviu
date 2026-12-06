@@ -16,6 +16,9 @@ interface Entry {
   /** id do episódio (ou do vídeo do filme) aberto por último */
   ep: string;
   t: number;
+  /** onde parou e duração do vídeo, em segundos (só com o player do site; o do Drive não conta) */
+  s?: number;
+  d?: number;
 }
 
 interface WatchingState {
@@ -27,6 +30,10 @@ interface WatchingState {
   open: (g: Game, ep: Episode) => void;
   /** tira do "Continuar assistindo" */
   forget: (g: Game) => void;
+  /** o player do site conta onde você está; sync = manda pra planilha também (não a cada segundo) */
+  progress: (g: Game, ep: Episode, s: number, d: number, sync: boolean) => void;
+  /** chegou no fim: marca como assistido e o "continuar" vai pro próximo episódio (ou sai) */
+  finish: (g: Game, ep: Episode, next?: Episode) => void;
   /** marca ou desmarca o título inteiro como assistido */
   setWatched: (g: Game, on: boolean) => void;
   /** marca ou desmarca episódios (um ou uma temporada inteira) */
@@ -62,13 +69,44 @@ export const useWatching = create<WatchingState>((set, get) => {
     open(g, ep) {
       const prev = get().last[g.key];
       if (prev?.ep === ep.id && Date.now() - prev.t < 60_000) return; // recarregou a página: não manda de novo
-      const last = { ...get().last, [g.key]: { ep: ep.id, t: Date.now() } };
+      const keep = prev?.ep === ep.id && prev.s ? { s: prev.s, d: prev.d } : {}; // mesmo episódio: não perde onde parou
+      const last = { ...get().last, [g.key]: { ep: ep.id, t: Date.now(), ...keep } };
       Object.keys(last)
         .sort((a, b) => last[b].t - last[a].t)
         .slice(MAX)
         .forEach((k) => delete last[k]);
       put({ last });
-      enqueue({ l: 'continuar', a: 'add', jogo: g.key, ep: ep.id, nome: g.title, epNome: g.kind === 'series' ? ep.label : '' });
+      enqueue({ l: 'continuar', a: 'add', jogo: g.key, ep: ep.id, nome: g.title, epNome: g.kind === 'series' ? ep.label : '', ...keep });
+    },
+
+    progress(g, ep, s, d, sync) {
+      s = Math.round(s);
+      d = Math.round(d);
+      const last = { ...get().last, [g.key]: { ep: ep.id, t: Date.now(), s, d } };
+      put({ last });
+      if (sync) enqueue({ l: 'continuar', a: 'add', jogo: g.key, ep: ep.id, nome: g.title, epNome: g.kind === 'series' ? ep.label : '', s, d });
+    },
+
+    finish(g, ep, next) {
+      const watched = { ...get().watched };
+      if (g.kind === 'series') {
+        if (!watched[ep.id] && !watched[g.key]) {
+          watched[ep.id] = Date.now();
+          put({ watched });
+          enqueue({ l: 'assistidos', a: 'add', jogo: g.key, ep: ep.id, nome: g.title, epNome: ep.label });
+        }
+        if (next) {
+          put({ last: { ...get().last, [g.key]: { ep: next.id, t: Date.now() } } });
+          enqueue({ l: 'continuar', a: 'add', jogo: g.key, ep: next.id, nome: g.title, epNome: next.label });
+        } else dropLast(g);
+      } else {
+        if (!watched[g.key]) {
+          watched[g.key] = Date.now();
+          put({ watched });
+          enqueue({ l: 'assistidos', a: 'add', jogo: g.key, nome: g.title });
+        }
+        dropLast(g);
+      }
     },
 
     forget(g) {
@@ -120,7 +158,7 @@ export const useWatching = create<WatchingState>((set, get) => {
 
     hydrate(d) {
       const last: Record<string, Entry> = {};
-      d.continuar.forEach((r) => (last[r.jogo] = { ep: r.ep, t: r.t }));
+      d.continuar.forEach((r) => (last[r.jogo] = { ep: r.ep, t: r.t, ...(r.s ? { s: r.s, d: r.d } : {}) }));
       const watched: Record<string, number> = {};
       d.assistidos.forEach((r) => (watched[r.ep || r.jogo] = r.t));
       put({ last, watched });
@@ -139,9 +177,23 @@ export const isWatched = (g: Game, w: Record<string, number>) => !!w[g.key] || (
 export const epWatched = (g: Game, e: Episode, w: Record<string, number>) => !!(w[e.id] || w[g.key]);
 
 /** Onde continuar uma série: o último episódio aberto (o player do Drive não diz se você terminou). */
+export type { Entry as WatchEntry };
+
 export function resumeEp(g: Game, entry: Entry | undefined): Episode | undefined {
   if (!entry || g.kind !== 'series') return undefined;
   return g.eps.find((e) => e.id === entry.ep);
+}
+
+/** quanto do vídeo já foi (0 a 1), quando o player do site contou */
+export const entryPct = (e: Entry | undefined) => (e?.s && e.d ? Math.min(1, e.s / e.d) : undefined);
+
+/** 1:02:03 / 12:34 */
+export function fmtClock(sec: number): string {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = String(sec % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
 /** "T1:E3" curtinho, pro botão e pro card */

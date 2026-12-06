@@ -531,7 +531,7 @@ const ABAS = {
   curtidas: ['quando', 'apelido', 'post (autor|título)'],
   comentarios: ['id', 'quando', 'apelido', 'post (autor|título)', 'texto'],
   'assistidos': ['quando', 'apelido', 'título (id no Drive)', 'nome', 'episódio (id no Drive)', 'episódio'],
-  'continuar assistindo': ['quando', 'apelido', 'título (id no Drive)', 'nome', 'episódio (id no Drive)', 'episódio'],
+  'continuar assistindo': ['quando', 'apelido', 'título (id no Drive)', 'nome', 'episódio (id no Drive)', 'episódio', 'parou em (s)', 'duração (s)'],
   'minha lista': ['quando', 'apelido', 'título (id no Drive)', 'nome']
 };
 
@@ -556,6 +556,9 @@ function aba_(nome) {
     sh.appendRow(ABAS[nome]);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, ABAS[nome].length).setFontWeight('bold');
+  } else if (sh.getLastColumn() < ABAS[nome].length) {
+    // aba de uma versão antiga: ganha as colunas novas no cabeçalho
+    sh.getRange(1, 1, 1, ABAS[nome].length).setValues([ABAS[nome]]).setFontWeight('bold');
   }
   return sh;
 }
@@ -763,12 +766,19 @@ function getMeus(token) {
   Object.keys(MEUS).forEach(k => {
     out[k] = aba_(MEUS[k]).getDataRange().getValues().slice(1)
       .filter(r => low_(r[1]) === nick && r[2])
-      .map(r => ({ t: ms_(r[0]), jogo: String(r[2]), ep: String(r[4] || '') }));
+      .map(r => {
+        const it = { t: ms_(r[0]), jogo: String(r[2]), ep: String(r[4] || '') };
+        if (k === 'continuar' && Number(r[6]) > 0) { it.s = Number(r[6]); it.d = Number(r[7]) || 0; }
+        return it;
+      });
   });
   return out;
 }
 
-/** Aplica as mudanças de quem está logado. Cada uma: { l: lista, a: 'add'|'del', jogo, ep?, nome?, epNome?, t? }.
+/** segundos de vídeo: número inteiro de 0 a 24h (ou vazio) */
+const seg_ = v => { const n = Math.round(Number(v)); return n > 0 && n < 86400 ? n : ''; };
+
+/** Aplica as mudanças de quem está logado. Cada uma: { l: lista, a: 'add'|'del', jogo, ep?, nome?, epNome?, t?, s?, d? }.
     ep "*" no "del" dos assistidos = o título inteiro e todos os episódios dele. */
 function salvar_(token, ops) {
   const nick = quemE_(token);
@@ -798,6 +808,8 @@ function salvar_(token, ops) {
           const quando = new Date(Math.min(Number(o.t) || Date.now(), Date.now()));
           const linha = [quando, nick, jogo, String(o.nome || '').slice(0, 120)];
           if (width > 4) linha.push(ep === '*' ? '' : ep, String(o.epNome || '').slice(0, 160));
+          // continuar: onde parou e quanto o vídeo tem, em segundos
+          if (width > 6) linha.push(seg_(o.s), seg_(o.d));
           rows.push(linha);
         }
       });
