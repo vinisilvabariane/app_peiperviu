@@ -23,10 +23,12 @@ interface Props {
   ep: Episode;
   /** próximos episódios: a conferência já pergunta por eles junto, pra abrirem sem espera */
   upcoming?: Episode[];
+  /** muda pra recarregar o player do zero (botão "Recarregar o vídeo" da ajuda) */
+  attempt?: number;
 }
 
 export function VideoPlayer(props: Props) {
-  return <Player key={props.ep.id} {...props} />;
+  return <Player key={props.ep.id + ':' + (props.attempt || 0)} {...props} />;
 }
 
 function Player({ game: g, ep, upcoming = [] }: Props) {

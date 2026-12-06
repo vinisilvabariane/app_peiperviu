@@ -1,17 +1,21 @@
-import { ChevronLeft, ChevronRight, Download, Info, SquareArrowOutUpRight, Subtitles, X } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { ChevronLeft, ChevronRight, Download, Info, LifeBuoy, SquareArrowOutUpRight, Subtitles, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Episodes } from '../components/Episodes';
 import { FavButton } from '../components/FavButton';
 import { GameModal } from '../components/GameModal';
+import { browser, hidesLogin, PlayerHelp } from '../components/PlayerHelp';
 import { VideoPlayer } from '../components/VideoPlayer';
-import { fmtSize } from '../lib/format';
+import { fmtSize, storage } from '../lib/format';
 import { fileDownloadUrl, watchPath } from '../lib/games';
 import { useTint } from '../lib/useTint';
 import { useLibrary, useStillLoading } from '../store/library';
 import { useUi } from '../store/ui';
 import { useWatching } from '../store/watching';
 import type { Episode, Game } from '../types';
+
+/** já viu a ajuda "O vídeo não tocou?" (o balão que aponta pro botão só aparece até aí) */
+const HELP_SEEN = 'ppv-ajuda-player';
 
 /** o vídeo que abre quando não vem episódio na URL: o primeiro da série ou o maior arquivo do filme */
 const defaultEp = (g: Game): Episode | undefined => (g.kind === 'series' ? g.eps[0] : g.eps.reduce<Episode | undefined>((m, e) => (!m || e.size > m.size ? e : m), undefined));
@@ -26,6 +30,16 @@ export function WatchPage() {
   const loading = useStillLoading();
   const openGame = useUi((s) => s.openGame);
   useTint(g ? g.color : '#000');
+  // ajuda "O vídeo não tocou?": aberta ou não, e quantas vezes o player já foi recarregado por ela
+  const [help, setHelp] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // Firefox e Safari escondem a conta Google do player: neles um balão aponta pro botão até a pessoa abrir a ajuda
+  const [hint, setHint] = useState(() => hidesLogin(browser()) && !storage.get<boolean>(HELP_SEEN, false));
+  const openHelp = () => {
+    setHelp(true);
+    setHint(false);
+    storage.set(HELP_SEEN, true);
+  };
 
   const ep = useMemo(() => (g ? (epId && g.eps.find((e) => e.id === epId)) || defaultEp(g) : undefined), [g, epId]);
   const idx = g && ep ? g.eps.indexOf(ep) : -1;
@@ -67,6 +81,7 @@ export function WatchPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape') {
+        if (help) return setHelp(false);
         if (useUi.getState().modalKey) return useUi.getState().closeGame();
         return close();
       }
@@ -76,7 +91,7 @@ export function WatchPage() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g, next, prev, navigate]);
+  }, [g, next, prev, navigate, help]);
 
   if (!g || !ep) {
     return (
@@ -124,7 +139,7 @@ export function WatchPage() {
         {/* player */}
         <div className="relative flex flex-1 items-center justify-center bg-black">
           <div className="w-full lg:absolute lg:inset-0">
-            <VideoPlayer game={g} ep={ep} upcoming={upcoming} />
+            <VideoPlayer game={g} ep={ep} upcoming={upcoming} attempt={attempt} />
           </div>
         </div>
 
@@ -160,13 +175,26 @@ export function WatchPage() {
             <Info size={17} strokeWidth={2.4} />
             Detalhes
           </button>
+          <span className="relative">
+            <button className={nav + ' text-gold! ring-1 ring-gold/45 ring-inset hover:bg-gold/10!'} onClick={openHelp}>
+              <LifeBuoy size={17} strokeWidth={2.3} />
+              Vídeo não tocou?
+            </button>
+            {hint && (
+              <button
+                onClick={openHelp}
+                className="absolute bottom-full left-0 z-10 mb-2.5 w-max max-w-[78vw] animate-rise rounded-lg bg-gold px-3.5 py-2 text-left text-[13px] leading-snug font-bold text-[#1a1408] shadow-(--sh-3) after:absolute after:top-full after:left-6 after:border-x-[7px] after:border-t-[7px] after:border-x-transparent after:border-t-gold"
+              >
+                Apareceu pedido de login no vídeo?
+                <span className="block font-semibold opacity-80">Clique aqui: mostro como resolver.</span>
+              </button>
+            )}
+          </span>
           <div className="ml-auto">
             <FavButton game={g} variant="button" />
           </div>
           <p className="w-full text-[12px] text-white/50">
-            <b className="font-semibold text-white/75">Não tocou ou pediu login?</b> O Google limita quem assiste sem conta: entre na sua conta Google neste navegador (abra drive.google.com) e
-            recarregue. No Firefox, clique também no escudo ao lado do endereço e desligue a proteção só neste site. “Abrir no Drive” sempre funciona. O player é o do Drive: ele toca só o áudio
-            principal do arquivo e não mostra as legendas embutidas.
+            O player é o do Drive: ele toca só o áudio principal do arquivo e não mostra as legendas embutidas.
           </p>
         </div>
       </div>
@@ -180,6 +208,16 @@ export function WatchPage() {
       )}
 
       <GameModal />
+      {help && (
+        <PlayerHelp
+          ep={ep}
+          onClose={() => setHelp(false)}
+          onRetry={() => {
+            setAttempt((n) => n + 1);
+            setHelp(false);
+          }}
+        />
+      )}
     </div>
   );
 }
