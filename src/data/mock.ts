@@ -91,8 +91,6 @@ const quem = (token: unknown) => String(token || '').split('.')[0].toLowerCase()
 export function mockCall(fn: string, a?: unknown, token?: string): Promise<unknown> {
   if (fn === 'getMeus') return later(() => meus()[quem(token)] || vazio());
   if (fn === 'getFeed') return later(() => ({ avaliacoes: [...reviews].sort((x, y) => y.t - x.t), curtidas: [...likes], comentarios: [...comments] }));
-  // modo de exemplo: "?processando" no endereço finge que o Drive ainda está convertendo os vídeos
-  if (fn === 'getVideo') return later(() => Object.fromEntries(String(a).split(',').map((id) => [id, !/processando/.test(location.href)])));
   return later(fn === 'getGames' ? games(String(a)) : consoles);
 }
 

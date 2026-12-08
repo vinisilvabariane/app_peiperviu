@@ -28,6 +28,7 @@ function doGet(e) {
   if (!p.fn) return ContentService.createTextOutput('Peiperviu API ok');
   let result;
   try {
+    if (p.fn === 'ponte') return json_(ponte_(p)); // a ponte de vídeo prova quem é de outro jeito (ver ponte_)
     quemE_(p.t); // sem login, nada sai daqui
     if (p.fn === 'getConsoles') result = getConsoles(p.a === 'true');
     else if (p.fn === 'getGames') result = getGames(p.a, p.b === 'true');
@@ -181,6 +182,26 @@ function getVideo(ids) {
     out[list[i]] = v;
   });
   return out;
+}
+
+/**
+ * PONTE DE VÍDEO (cloudflare/worker.js): é ela que busca o vídeo no Drive pro player do site, como dono
+ * dos arquivos. Pra isso ela pede aqui uma credencial de acesso ao Drive, que dura cerca de 1 hora.
+ *
+ * Essa credencial abre o Drive inteiro, então só sai daqui pra ponte: antes de entregar, o script liga
+ * de volta no endereço abaixo e confere que o pedido (o número "n") saiu mesmo de lá. Qualquer outro
+ * que chame fn=ponte recebe erro. De quebra, responde se o login do site (t) vale.
+ */
+const PONTE_URL = 'https://peiperviu-video.vinisilvabariane10.workers.dev'; // endereço da ponte na Cloudflare (termina em .workers.dev); vazio = ponte desligada
+
+function ponte_(p) {
+  const n = String(p.n || '');
+  if (!PONTE_URL || !/^[a-z0-9]{6,12}\.[0-9a-f]{64}$/.test(n)) throw new Error('pedido inválido');
+  const r = UrlFetchApp.fetch(PONTE_URL + '/prova?n=' + n, { muteHttpExceptions: true, followRedirects: false });
+  if (r.getResponseCode() !== 200 || r.getContentText() !== 'ok') throw new Error('pedido inválido');
+  let nick = null;
+  try { nick = quemE_(p.t); } catch (e) { nick = null; }
+  return { acesso: ScriptApp.getOAuthToken(), raiz: ROOT_FOLDER_ID, nick: nick };
 }
 
 /** Limpa o cache inteiro (botão "Recarregar" no app). */

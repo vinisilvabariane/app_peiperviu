@@ -1,0 +1,12 @@
+# Ponte de vídeo do Peiperviu (Cloudflare Worker). Publicar: npx wrangler deploy (dentro desta pasta).
+# O segredo PONTE_KEY não fica aqui: ele é gravado direto na Cloudflare (wrangler secret put PONTE_KEY).
+name = "peiperviu-video"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+# Web App do Apps Script (o mesmo endereço que o site usa, em src/lib/api.ts)
+APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbzxQEvQYHgBjJRwC5a_p2da25k2jjtgcHdT5YzmQCMXxbbwenRcL_FJrTh_eSJNLWnZ/exec"
+# sites que podem tocar os vídeos (separados por vírgula); localhost sempre pode
+SITES = "https://vinisilvabariane.github.io"

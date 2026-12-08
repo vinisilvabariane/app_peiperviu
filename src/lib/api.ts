@@ -4,10 +4,15 @@ import type { Account, ApiConsole, ApiFile, Comment, FeedData, MyData, Review, S
 /* Ponte com o Apps Script que lê as pastas do Drive.
    Dá pra trocar a URL (ou ligar os dados de exemplo) pelo .env.local — veja .env.example.
    Cole aqui a URL do Web App (termina em /exec) depois de implantar o apps-script/Code.gs. */
-const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby7a21CgdYwd0DogxpG6Szmlq1uJzB1iiG2BgPI8rD82kMUZoUkMAUyXKvfzOgKhktY/exec';
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzxQEvQYHgBjJRwC5a_p2da25k2jjtgcHdT5YzmQCMXxbbwenRcL_FJrTh_eSJNLWnZ/exec';
 const NO_API = 'O site ainda não foi ligado ao Apps Script: cole a URL do Web App em src/lib/api.ts (DEFAULT_API_URL) ou em VITE_API_URL.';
 
 const API_URL: string = import.meta.env.VITE_API_URL || DEFAULT_API_URL;
+
+/* Ponte de vídeo (cloudflare/worker.js): é dela que o player pega os vídeos. Ela busca o arquivo no Drive
+   como dono, então o limite de download do Google pra quem não tem conta não atrapalha. */
+const DEFAULT_VIDEO_URL = 'https://peiperviu-video.vinisilvabariane10.workers.dev';
+const VIDEO_URL: string = (import.meta.env.VITE_VIDEO_URL || DEFAULT_VIDEO_URL).replace(/\/+$/, '');
 export const USE_MOCK: boolean = import.meta.env.VITE_USE_MOCK === '1';
 
 const TIMEOUT_MS = 120_000;
@@ -20,6 +25,10 @@ export function setAuth(t: string, expired?: () => void) {
   token = t;
   if (expired) onExpired = expired;
 }
+/** endereço do vídeo pro player: a ponte só entrega pra quem está logado no site */
+export const videoUrl = (id: string) => VIDEO_URL + '/v/' + encodeURIComponent(id) + '?t=' + encodeURIComponent(token);
+/** a ponte de vídeo recusou o login: a sessão acabou */
+export const sessionExpired = () => onExpired();
 /** recusa de login: a sessão acabou (segredo trocado, conta apagada…) */
 const expired = (m: string) => /sessão expirou/i.test(m);
 
@@ -72,8 +81,6 @@ export const api = {
   consoles: (force = false) => call<ApiConsole[]>(force ? 'clearCache' : 'getConsoles', false),
   games: (consoleId: string) => call<ApiFile[]>('getGames', consoleId, false),
   feed: () => call<FeedData>('getFeed'),
-  /** o Drive já terminou de converter estes vídeos? por id: true, false ou null (não deu pra saber) */
-  videoStatus: (ids: string[]) => call<Record<string, boolean | null>>('getVideo', ids.join(',')),
   /** entra com o apelido; se ele não existe, cria a conta */
   login: (nick: string, pin: string) => post<Account & { novo: boolean }>({ fn: 'entrar', nick, pin }),
   rate: (r: Pick<Review, 'jogo' | 'titulo' | 'console' | 'nota' | 'zerou' | 'texto'>) => post<Review>({ fn: 'avaliar', ...r }),

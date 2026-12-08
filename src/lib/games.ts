@@ -8,8 +8,6 @@ export const downloadUrl = (g: Game) =>
 export const fileDownloadUrl = (id: string) => 'https://drive.google.com/uc?export=download&id=' + id;
 export const driveUrl = (g: Game) =>
   g.folder ? 'https://drive.google.com/drive/folders/' + g.id : 'https://drive.google.com/file/d/' + g.id + '/view';
-/** player do próprio Drive (dá pra pôr num iframe) */
-export const previewUrl = (id: string) => 'https://drive.google.com/file/d/' + id + '/preview';
 
 /** página de assistir: o título e, se for série, o episódio */
 export const watchPath = (g: Game, ep?: Episode) => '/assistir/' + encodeURIComponent(g.key) + (ep && ep.id !== g.eps[0]?.id ? '/' + encodeURIComponent(ep.id) : '');

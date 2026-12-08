@@ -4,7 +4,7 @@ Meu acervo pessoal de filmes e séries: um catálogo estilo streaming dos vídeo
 
 - **Início** com destaque do dia (pôster + sinopse), Top 10, fileiras por categoria e dublados/nacionais
 - **Categorias**: cada pasta da raiz do Drive (Filmes, Séries, Animes, Documentários…)
-- **Assistir** direto no site, no player do Google Drive. Enquanto o Drive ainda converte um vídeo recém-enviado, aparece a tela "Este vídeo ainda está sendo preparado", que troca sozinha pro player quando ele fica pronto
+- **Assistir** direto no site, num player próprio que lê o arquivo original: escolhe o áudio em português quando tem, mostra as legendas embutidas e continua de onde você parou
 - **Sagas** (Marvel, Star Wars, Harry Potter…) juntando títulos de todas as categorias
 - **Continuar assistindo**, **Assistidos** (título inteiro, temporada ou episódio) e **Minha lista**, salvos na planilha por usuário
 - **Login** com apelido + senha de números (só a galera vê o acervo)
@@ -44,7 +44,7 @@ Peiperviu/                        <- pasta principal (o ID vai no Code.gs)
 - O nome da pasta de categoria define cor e tipo (Séries, Animes, Novelas, Doramas, Desenhos = séries; o resto = filmes). Qualquer outro nome também funciona.
 - Episódios são reconhecidos por `S01E02`, `1x02`, `Ep 2` / `Episódio 2` ou pela subpasta `Temporada N`.
 - Ano entre parênteses ou no nome (`Duna.Parte.Dois.2024.2160p…`) ajuda a achar o pôster certo. Tags como 1080p, WEB-DL, x264 são ignoradas; `Dublado`, `Dual Áudio`, `Nacional` viram etiqueta.
-- Legenda (`.srt`, `.ass`, `.vtt`) com o mesmo nome do vídeo aparece no player (botão CC) e pra baixar. O idioma vem do nome: `Filme.pt-BR.srt`, `Filme.en.srt`, `Filme.pt.forced.srt`.
+- Legenda solta (`.srt`, `.ass`, `.vtt`) com o mesmo nome do vídeo aparece pra baixar. O idioma vem do nome: `Filme.pt-BR.srt`, `Filme.en.srt`, `Filme.pt.forced.srt`. (As legendas de dentro do arquivo o player já mostra.)
 
 ## Implantação nova (passo a passo)
 
@@ -62,19 +62,32 @@ Peiperviu/                        <- pasta principal (o ID vai no Code.gs)
 
 ### 2. Compartilhar a pasta
 
-O player e os downloads usam os links do próprio Drive, então quem assiste precisa conseguir abrir os arquivos: na pasta principal, **Compartilhar → Qualquer pessoa com o link → Leitor**. (Os arquivos dentro herdam.)
+Os botões **Baixar** e **Abrir no Drive** usam os links do próprio Drive, então quem usa precisa conseguir abrir os arquivos: na pasta principal, **Compartilhar → Qualquer pessoa com o link → Leitor**. (Os arquivos dentro herdam.) O player não depende disso: ele recebe o vídeo pela ponte do passo 3.
 
-### 3. O player
+### 3. O player e a ponte de vídeo (Cloudflare)
 
-O site toca tudo no player do próprio Google Drive (um só player, sem chave nenhuma). O que vale saber:
+O site tem um player só, o dele ([movi-player](https://www.npmjs.com/package/movi-player)). Ele lê o arquivo original, então:
 
-- **Vídeo novo demora pra tocar.** O Drive converte cada arquivo antes de liberar o player: minutos num arquivo pequeno, horas num de dezenas de GB. Enquanto isso o site mostra a tela "Este vídeo ainda está sendo preparado", confere a cada minuto e abre o player sozinho quando fica pronto. Quem avisa o site é a função `getVideo` do `Code.gs` (por isso o serviço avançado **Drive** vem ligado no `appsscript.json`). Com um script antigo, sem essa função, o site abre o player direto, como antes.
-- **Áudio e legenda são os do Drive.** O player toca só a faixa de áudio principal do arquivo e não mostra legendas embutidas (as do MKV). Pra ter legenda no player: no Drive, botão direito no vídeo → **Gerenciar faixas de legenda** e envie o `.srt`. Pra ter o áudio dublado: o arquivo precisa ter o português como faixa principal (dá pra trocar com o MKVToolNix, sem recodificar).
-- **Qualidade.** O Drive mostra no máximo 1080p. Pra ver o arquivo original (4K, som 5.1), é baixando.
+- **Áudio e legenda vêm do arquivo.** Se o arquivo tem áudio em português, ele já abre nele (mesmo quando não é a primeira faixa). Sem dublagem, liga a legenda em português embutida. Dá pra trocar pelo menu do player.
+- **Vídeo novo toca na hora.** Não depende do Drive converter nada.
+- **Continua de onde parou** e abre o próximo episódio quando um acaba. O volume começa na metade e depois fica como a pessoa deixar.
+- **Formatos.** Toca MKV/MP4 com H.264, HEVC, VP9 ou AV1 e áudio AAC, MP3, Opus, FLAC, AC-3 ou E-AC-3, em Chrome/Edge 110+, Firefox 130+ e Safari 18+. O que não tocar (4K pesado num PC fraco, por exemplo) dá pra baixar.
+
+O Google limita quanto um arquivo público pode ser baixado por quem não tem conta, e um player faz centenas de pedidos por vídeo. Por isso o vídeo não vem direto do Drive: vem pela **ponte** (`cloudflare/worker.js`, um Worker gratuito da Cloudflare), que busca o arquivo como dono. Ela só atende quem está logado no site e só entrega vídeo e legenda que estão dentro da pasta do acervo.
+
+Pra publicar a ponte (uma vez só):
+
+1. Crie uma conta gratuita em [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
+2. Em `cloudflare/wrangler.toml`, confira `APPS_SCRIPT` (a URL `/exec` do passo 1) e `SITES` (o endereço do site).
+3. Na pasta `cloudflare/`: `npx wrangler login`, depois `npx wrangler deploy`. Anote o endereço `https://peiperviu-video.SEU_NOME.workers.dev`.
+4. Grave o segredo da ponte, qualquer texto longo e aleatório: `npx wrangler secret put PONTE_KEY`.
+5. Cole o endereço da ponte em `PONTE_URL` no `Code.gs` e publique uma versão nova do Web App. Cole o mesmo endereço em `src/lib/api.ts` (`DEFAULT_VIDEO_URL`) ou na variável `VITE_VIDEO_URL`.
+
+Como a ponte consegue o acesso: ela pede ao Apps Script (`fn=ponte`) uma credencial do Drive, que dura cerca de 1 hora. Antes de entregar, o script liga de volta na ponte e confere que o pedido saiu mesmo de lá (o número de prova é assinado com `PONTE_KEY`). Essa credencial nunca vai pro navegador.
 
 ### 4. Ligar o site ao script
 
-Cole a URL `/exec` em `src/lib/api.ts` (`DEFAULT_API_URL`), **ou** crie a variável `VITE_API_URL` no GitHub (passo 4) sem mexer no código.
+Cole a URL `/exec` em `src/lib/api.ts` (`DEFAULT_API_URL`), **ou** crie a variável `VITE_API_URL` no GitHub (passo 5) sem mexer no código. Ela também vai em `cloudflare/wrangler.toml` (`APPS_SCRIPT`).
 
 ### 5. GitHub Pages
 
@@ -87,7 +100,7 @@ Cole a URL `/exec` em `src/lib/api.ts` (`DEFAULT_API_URL`), **ou** crie a variá
 
 ## Planilha de cada pessoa
 
-Na planilha "Peiperviu - avaliações" (criada no primeiro login), as abas `assistidos`, `continuar assistindo` e `minha lista` têm uma linha por item, com o apelido de quem marcou (no `continuar assistindo`, o último episódio aberto: o player do Drive não conta o minuto). O site muda na hora, guarda uma cópia no navegador e manda as mudanças em lote (se a internet cair, elas esperam na fila `ppv-fila-v1`). Ao entrar, a planilha manda: o site baixa o que é da pessoa. **Depois de atualizar o `Code.gs`, publique uma versão nova do Web App.**
+Na planilha "Peiperviu - avaliações" (criada no primeiro login), as abas `assistidos`, `continuar assistindo` e `minha lista` têm uma linha por item, com o apelido de quem marcou (no `continuar assistindo`, o último episódio aberto e o minuto em que parou). O site muda na hora, guarda uma cópia no navegador e manda as mudanças em lote (se a internet cair, elas esperam na fila `ppv-fila-v1`). Ao entrar, a planilha manda: o site baixa o que é da pessoa. **Depois de atualizar o `Code.gs`, publique uma versão nova do Web App.**
 
 ## Dados no navegador
 
@@ -96,13 +109,14 @@ Tudo com prefixo `ppv-` (não mistura com outros sites no mesmo `github.io`): co
 ## Limites do Google Drive
 
 - Arquivos acima de ~100 MB mostram o aviso "não foi possível verificar vírus" no download: é só confirmar.
-- Vídeo muito assistido num dia pode bater o limite de banda do Google e ficar indisponível por algumas horas. O player avisa e mostra o player do Drive, "Abrir no Drive" e "Baixar" como alternativa.
-- O player do Drive toca quase todo formato, mas em qualidade menor; o do site toca o original, mas só o que o navegador entende (veja o passo 3).
+- O plano gratuito da Cloudflare atende 100 mil pedidos por dia (um episódio gasta algumas centenas). Passou disso, os vídeos voltam no dia seguinte.
+- O Google também limita quanto o dono baixa por dia (um limite bem mais alto que o dos links públicos). Se bater, o player avisa e sobram "Baixar" e "Abrir no Drive".
 
 ## Pastas
 
 ```
 apps-script/        Code.gs (lista o Drive + contas/avaliações) e appsscript.json
+cloudflare/         worker.js (a ponte de vídeo) e wrangler.toml
 src/
 ├─ App.tsx          rotas (#/assistir/... fica fora do layout, em tela cheia)
 ├─ data/            categorias, sagas, temas, dados de exemplo

@@ -1,12 +1,10 @@
-import { ChevronLeft, ChevronRight, Download, Info, LifeBuoy, SquareArrowOutUpRight, Subtitles, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Download, Info, LoaderCircle, SquareArrowOutUpRight, Subtitles, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Episodes } from '../components/Episodes';
 import { FavButton } from '../components/FavButton';
 import { GameModal } from '../components/GameModal';
-import { browser, hidesLogin, PlayerHelp } from '../components/PlayerHelp';
-import { VideoPlayer } from '../components/VideoPlayer';
-import { fmtSize, storage } from '../lib/format';
+import { fmtSize } from '../lib/format';
 import { fileDownloadUrl, watchPath } from '../lib/games';
 import { useTint } from '../lib/useTint';
 import { useLibrary, useStillLoading } from '../store/library';
@@ -14,15 +12,14 @@ import { useUi } from '../store/ui';
 import { useWatching } from '../store/watching';
 import type { Episode, Game } from '../types';
 
-/** já viu a ajuda "O vídeo não tocou?" (o balão que aponta pro botão só aparece até aí) */
-const HELP_SEEN = 'ppv-ajuda-player';
+/* O player é pesado (traz o leitor de vídeo junto): só é baixado quando alguém abre um vídeo. */
+const VideoPlayer = lazy(() => import('../components/VideoPlayer'));
 
 /** o vídeo que abre quando não vem episódio na URL: o primeiro da série ou o maior arquivo do filme */
 const defaultEp = (g: Game): Episode | undefined => (g.kind === 'series' ? g.eps[0] : g.eps.reduce<Episode | undefined>((m, e) => (!m || e.size > m.size ? e : m), undefined));
 
-/* Tela de assistir, em tela cheia, fora do Layout. Toca no player do próprio Drive; enquanto o
-   Drive ainda converte o vídeo, o VideoPlayer mostra a tela de "preparando".
-   Séries ganham a lista de episódios ao lado e os botões de anterior/próximo. */
+/* Tela de assistir, em tela cheia, fora do Layout. O vídeo toca no player do site (VideoPlayer).
+   Séries ganham a lista de episódios ao lado e os botões de anterior/próximo; acabou um, abre o próximo. */
 export function WatchPage() {
   const { key = '', ep: epId } = useParams();
   const navigate = useNavigate();
@@ -30,25 +27,12 @@ export function WatchPage() {
   const loading = useStillLoading();
   const openGame = useUi((s) => s.openGame);
   useTint(g ? g.color : '#000');
-  // ajuda "O vídeo não tocou?": aberta ou não, e quantas vezes o player já foi recarregado por ela
-  const [help, setHelp] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  // Firefox e Safari escondem a conta Google do player: neles um balão aponta pro botão até a pessoa abrir a ajuda
-  const [hint, setHint] = useState(() => hidesLogin(browser()) && !storage.get<boolean>(HELP_SEEN, false));
-  const openHelp = () => {
-    setHelp(true);
-    setHint(false);
-    storage.set(HELP_SEEN, true);
-  };
 
   const ep = useMemo(() => (g ? (epId && g.eps.find((e) => e.id === epId)) || defaultEp(g) : undefined), [g, epId]);
   const idx = g && ep ? g.eps.indexOf(ep) : -1;
   const series = g?.kind === 'series';
   const prev = series && idx > 0 ? g!.eps[idx - 1] : undefined;
   const next = series && idx >= 0 && idx < g!.eps.length - 1 ? g!.eps[idx + 1] : undefined;
-
-  // os próximos episódios: o player já confere se o Drive terminou de converter cada um
-  const upcoming = useMemo(() => (series && g && idx >= 0 ? g.eps.slice(idx + 1, idx + 4) : []), [series, g, idx]);
 
   // guarda pro "Continuar assistindo"
   useEffect(() => {
@@ -64,13 +48,13 @@ export function WatchPage() {
   }, [g, ep, series]);
 
   /* Fechar volta pra página de onde você veio, sem nunca sair do site: se o vídeo foi a primeira página aberta
-     (link direto, favorito), vai pro início. O histórico do navegador conta as páginas de antes do site e as do
-     player do Drive, então não dá pra confiar só nele: o `idx` é a conta do próprio site. */
+     (link direto, favorito), vai pro início. O histórico do navegador conta também as páginas de antes do site,
+     então não dá pra confiar só nele: o `idx` é a conta do próprio site. */
   const close = () => {
     const here = window.history.state?.key;
     if (!((window.history.state?.idx ?? 0) > 0)) return navigate('/', { replace: true });
     navigate(-1);
-    // o player do Drive às vezes guarda passos no histórico: se o "voltar" não tirou daqui, sai pelo início
+    // se o "voltar" não tirou daqui, sai pelo início
     setTimeout(() => {
       if (window.history.state?.key === here && window.location.hash.startsWith('#/assistir/')) navigate('/', { replace: true });
     }, 400);
@@ -81,7 +65,6 @@ export function WatchPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape') {
-        if (help) return setHelp(false);
         if (useUi.getState().modalKey) return useUi.getState().closeGame();
         return close();
       }
@@ -91,7 +74,7 @@ export function WatchPage() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g, next, prev, navigate, help]);
+  }, [g, next, prev, navigate]);
 
   if (!g || !ep) {
     return (
@@ -139,7 +122,18 @@ export function WatchPage() {
         {/* player */}
         <div className="relative flex flex-1 items-center justify-center bg-black">
           <div className="w-full lg:absolute lg:inset-0">
-            <VideoPlayer game={g} ep={ep} upcoming={upcoming} attempt={attempt} />
+            <Suspense
+              fallback={
+                <div role="status" className="grid aspect-video w-full place-items-center bg-black lg:aspect-auto lg:h-full">
+                  <span className="flex items-center gap-3 text-sm font-semibold text-fg/80">
+                    <LoaderCircle size={20} className="animate-spin" />
+                    Abrindo a sessão…
+                  </span>
+                </div>
+              }
+            >
+              <VideoPlayer game={g} ep={ep} next={next} onEnded={() => next && navigate(watchPath(g, next), { replace: true })} />
+            </Suspense>
           </div>
         </div>
 
@@ -175,27 +169,10 @@ export function WatchPage() {
             <Info size={17} strokeWidth={2.4} />
             Detalhes
           </button>
-          <span className="relative">
-            <button className={nav + ' text-gold! ring-1 ring-gold/45 ring-inset hover:bg-gold/10!'} onClick={openHelp}>
-              <LifeBuoy size={17} strokeWidth={2.3} />
-              Vídeo não tocou?
-            </button>
-            {hint && (
-              <button
-                onClick={openHelp}
-                className="absolute bottom-full left-0 z-10 mb-2.5 w-max max-w-[78vw] animate-rise rounded-lg bg-gold px-3.5 py-2 text-left text-[13px] leading-snug font-bold text-[#1a1408] shadow-(--sh-3) after:absolute after:top-full after:left-6 after:border-x-[7px] after:border-t-[7px] after:border-x-transparent after:border-t-gold"
-              >
-                Apareceu pedido de login no vídeo?
-                <span className="block font-semibold opacity-80">Clique aqui: mostro como resolver.</span>
-              </button>
-            )}
-          </span>
           <div className="ml-auto">
             <FavButton game={g} variant="button" />
           </div>
-          <p className="w-full text-[12px] text-white/50">
-            O player é o do Drive: ele toca só o áudio principal do arquivo e não mostra as legendas embutidas.
-          </p>
+          <p className="w-full text-[12px] text-white/50">Dublado ou original, e as legendas do arquivo: troque pelos botões de áudio e legenda dentro do player.</p>
         </div>
       </div>
 
@@ -208,16 +185,6 @@ export function WatchPage() {
       )}
 
       <GameModal />
-      {help && (
-        <PlayerHelp
-          ep={ep}
-          onClose={() => setHelp(false)}
-          onRetry={() => {
-            setAttempt((n) => n + 1);
-            setHelp(false);
-          }}
-        />
-      )}
     </div>
   );
 }
