@@ -74,7 +74,17 @@ interface Fail {
   software?: boolean;
 }
 
-async function explain(src: string, software: boolean): Promise<Fail> {
+/** O navegador consegue tocar HEVC (o formato dos filmes em 4K) pela placa de vídeo? Sem isso, só resta o modo lento. */
+async function playsHevc(): Promise<boolean> {
+  try {
+    if (!('VideoDecoder' in window)) return false;
+    return !!(await VideoDecoder.isConfigSupported({ codec: 'hev1.2.4.L153.B0', codedWidth: 3840, codedHeight: 2160 })).supported;
+  } catch {
+    return false;
+  }
+}
+
+async function explain(src: string, software: boolean, el: MoviElement | null): Promise<Fail> {
   let status = 0;
   try {
     status = (await fetch(src, { method: 'HEAD' })).status;
@@ -87,12 +97,21 @@ async function explain(src: string, software: boolean): Promise<Fail> {
   }
   if (status === 404) return { title: 'Não achei este vídeo', text: 'O arquivo saiu do acervo ou mudou de lugar. Recarregue o catálogo e tente de novo.' };
   if (status === 429) return { title: 'O Google segurou este vídeo', text: 'Muita gente baixou do acervo hoje e o Google limitou por um tempo. Costuma voltar em algumas horas.' };
-  if (status === 200)
+  if (status === 200) {
+    // filme em 4K (HEVC): o modo compatível até abre, mas engasga; o certo é um navegador que use a placa de vídeo
+    const video = el?.player?.getVideoTracks()[0];
+    const heavy = !!video && /hevc|h265/i.test(video.codec || '') && (video.width || 0) > 1920;
+    if (heavy && !(await playsHevc()))
+      return {
+        title: 'Este navegador não toca filme em 4K',
+        text: 'Este filme está em 4K, num formato que este navegador não consegue tocar. Abra o site no Google Chrome, neste mesmo aparelho, que ele costuma tocar. Se não der, baixe o arquivo.',
+      };
     return {
       title: 'Este navegador não tocou o vídeo',
       text: 'O arquivo chegou, mas o formato dele não rodou aqui. Navegador atualizado (Chrome, Edge ou Firefox) costuma resolver; se não, dá pra baixar.',
-      software,
+      software: software && !heavy,
     };
+  }
   return { title: 'O vídeo não chegou', text: 'Não consegui falar com o servidor de vídeo. Veja sua internet e tente de novo.' };
 }
 
@@ -138,7 +157,7 @@ function Player({ game: g, ep, next, onEnded }: Props) {
   const fails = useCallback(
     (software: boolean) => {
       setOpening(false);
-      explain(src, software).then(setFail);
+      explain(src, software, el.current).then(setFail);
     },
     [src]
   );
